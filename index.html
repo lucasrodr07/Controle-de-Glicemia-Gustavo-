@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#5B5CF0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Glicemia" />
+  <meta name="description" content="Controle glicêmico, insulina, crescimento e HbA1c em uma interface mobile-first." />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Controle%20Glic%C3%AAmico","short_name":"Glicemia","start_url":".","display":"standalone","background_color":"%23f5f7fb","theme_color":"%235b5cf0","lang":"pt-BR"}' />
+  <title>Controle Glicêmico | Gustavo</title>
+
+  <!-- Fontes e ícones mantidos via CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF mantido -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --surface: rgba(255,255,255,.92);
+      --surface-strong: #ffffff;
+      --surface-soft: #eef1f7;
+      --text: #151826;
+      --muted: #6d7385;
+      --border: #e4e7ef;
+      --primary: #5b5cf0;
+      --primary-2: #7778ff;
+      --primary-soft: #eeeeff;
+      --success: #17a673;
+      --success-soft: #e7f8f1;
+      --warning: #d69218;
+      --warning-soft: #fff5dc;
+      --danger: #dc4c64;
+      --danger-soft: #ffe9ee;
+      --info: #3b82f6;
+      --info-soft: #e8f2ff;
+      --shadow-sm: 0 8px 24px rgba(24, 30, 58, .06);
+      --shadow-md: 0 18px 50px rgba(24, 30, 58, .12);
+      --radius-sm: 14px;
+      --radius: 20px;
+      --radius-lg: 26px;
+      --nav-h: 84px; /* Aumentado para melhor alcance do toque */
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --chart-grid: rgba(84, 91, 117, .10);
+      --backdrop: rgba(13, 16, 28, .48);
+      --focus: 0 0 0 4px rgba(91, 92, 240, .16);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1220;
+      --surface: rgba(25, 29, 46, .94);
+      --surface-strong: #1a1e2e;
+      --surface-soft: #222738;
+      --text: #f7f8ff;
+      --muted: #a7adbf;
+      --border: #30364b;
+      --primary: #7b7cff;
+      --primary-2: #9697ff;
+      --primary-soft: #292a54;
+      --success: #4bd3a2;
+      --success-soft: #173a31;
+      --warning: #f2bd57;
+      --warning-soft: #3d321b;
+      --danger: #ff7c91;
+      --danger-soft: #44232c;
+      --info: #78aaff;
+      --info-soft: #1f3151;
+      --shadow-sm: 0 10px 30px rgba(0,0,0,.18);
+      --shadow-md: 0 24px 65px rgba(0,0,0,.35);
+      --chart-grid: rgba(255,255,255,.08);
+      --backdrop: rgba(0,0,0,.64);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(91,92,240,.12), transparent 26rem),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background .25s ease, color .25s ease;
+      /* Ajustado significativamente para não sobrepor cartões embaixo dos botões fixos */
+      padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 110px);
+    }
+
+    button, input, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button, .tap { touch-action: manipulation; }
+    button:active, .tap:active { transform: scale(.985); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus); }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      width: min(100%, 860px);
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 20px 24px;
+    }
+
+    .page { display: none; animation: pageIn .24s ease; }
+    .page.active { display: block; }
+    @keyframes pageIn { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .topline {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 4px 4px 24px;
+    }
+    .eyebrow { color: var(--muted); font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 7vw, 2.2rem); letter-spacing: -.04em; line-height: 1.1; }
+    h2 { margin-bottom: 0; font-size: 1.1rem; letter-spacing: -.02em; }
+    h3 { margin-bottom: 8px; font-size: 1rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+
+    .icon-btn {
+      width: 48px; height: 48px; min-width: 48px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      display: grid; place-items: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: .18s ease;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #5b5cf0 0%, #7778ff 52%, #8f90ff 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 26px 24px;
+      box-shadow: 0 20px 55px rgba(91,92,240,.26);
+      margin-bottom: 20px;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 190px; height: 190px;
+      border-radius: 50%;
+      right: -70px; top: -80px;
+      background: rgba(255,255,255,.12);
+    }
+    .hero-label { font-size: .85rem; opacity: .85; font-weight: 600; }
+    .hero-value { font-size: 2.7rem; font-weight: 800; letter-spacing: -.06em; margin: 10px 0 4px; }
+    .hero-value small { font-size: .95rem; font-weight: 600; letter-spacing: 0; opacity: .85; }
+    .hero-meta { font-size: .88rem; opacity: .88; }
+    .hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 22px; }
+    .hero-chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 12px 14px; backdrop-filter: blur(8px); }
+    .hero-chip span { display: block; font-size: .75rem; opacity: .82; margin-bottom: 2px; }
+    .hero-chip strong { font-size: 1rem; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .metric {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .metric span { display:block; color: var(--muted); font-size: .75rem; line-height: 1.2; margin-bottom: 10px; }
+    .metric strong { display:block; font-size: 1.25rem; letter-spacing: -.03em; white-space: nowrap; }
+    .metric small { color: var(--muted); font-size: .7rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(12px);
+    }
+    .card-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom: 18px; }
+    .card-head .title-wrap { display:flex; gap:12px; align-items:center; }
+    .card-head .title-wrap i { color: var(--primary); font-size: 1.2rem; }
+    .card-note { color: var(--muted); font-size: .82rem; margin: 4px 0 0; }
+
+    .segmented {
+      display: flex;
+      padding: 4px;
+      background: var(--surface-soft);
+      border-radius: 14px;
+      gap: 4px;
+    }
+    .segmented button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 12px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .segmented button.active { background: var(--surface-strong); color: var(--primary); box-shadow: 0 3px 10px rgba(0,0,0,.06); }
+
+    .chart-wrap { position: relative; height: 240px; }
+    .chart-wrap.small { height: 195px; }
+
+    .primary-btn, .secondary-btn, .danger-btn, .ghost-btn {
+      min-height: 52px; /* Maior área de toque */
+      border-radius: 16px;
+      padding: 0 18px;
+      border: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .primary-btn { background: var(--primary); color: #fff; box-shadow: 0 10px 22px rgba(91,92,240,.22); }
+    .primary-btn:hover { background: var(--primary-2); }
+    .secondary-btn { background: var(--surface-soft); color: var(--text); }
+    .ghost-btn { background: transparent; color: var(--primary); border: 1px solid var(--border); }
+    .danger-btn { background: var(--danger-soft); color: var(--danger); }
+    .full { width: 100%; }
+
+    .share-btn { width: 100%; margin-top: 8px; background: #20b65a; color: white; }
+
+    .history-toolbar { display:flex; gap:12px; margin-bottom: 16px; }
+    .search-box { position: relative; flex:1; }
+    .search-box i { position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--muted); }
+    .search-box input { padding-left: 44px; }
+
+    .field { margin-bottom: 18px; }
+    .field label { display:block; font-size:.85rem; font-weight:700; margin:0 0 10px 2px; }
+    .field .helper { margin:8px 2px 0; color:var(--muted); font-size:.75rem; line-height:1.4; }
+    input, select {
+      width: 100%; min-height: 52px; /* Maior área de toque */
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 0 16px;
+      font-size: 1.05rem;
+      transition: border .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+    input:hover, select:hover { border-color: var(--border); }
+    input:focus, select:focus { background: var(--surface-strong); border-color: rgba(91,92,240,.5); }
+    .field-row { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .input-action { display:flex; align-items:center; gap:10px; }
+    .input-action input { flex:1; }
+    .mini-btn { min-width: 52px; min-height: 52px; border: 0; border-radius: 14px; background: var(--primary-soft); color: var(--primary); cursor:pointer; font-size: 1.1rem; }
+
+    .calc-box {
+      border-radius: 18px;
+      padding: 16px;
+      margin: 8px 0 18px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(91,92,240,.15);
+    }
+    .calc-total { display:flex; justify-content:space-between; align-items:end; gap:14px; }
+    .calc-total span { color: var(--muted); font-size: .82rem; }
+    .calc-total strong { color: var(--primary); font-size: 1.6rem; letter-spacing: -.04em; }
+    .calc-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .calc-detail { background: rgba(255,255,255,.35); padding:12px; border-radius:14px; }
+    [data-theme="dark"] .calc-detail { background: rgba(255,255,255,.04); }
+    .calc-detail span { display:block; font-size:.72rem; color:var(--muted); margin-bottom: 2px;}
+    .calc-detail b { font-size:.9rem; }
+    .medical-note { color:var(--muted); font-size:.72rem; line-height:1.45; margin:12px 0 0; }
+
+    .records { display:flex; flex-direction:column; gap:12px; }
+    .record-row {
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      align-items:center;
+      gap:14px;
+      min-height: 78px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      border: 1px solid transparent;
+    }
+    .record-dot { width:12px; height:46px; border-radius:10px; background:var(--primary); }
+    .record-main strong { display:block; font-size:1.1rem; letter-spacing:-.02em; margin-bottom: 2px; }
+    .record-main span { color:var(--muted); font-size:.78rem; line-height:1.4; }
+    .record-extra { margin-top:6px; display:flex; flex-wrap:wrap; gap:10px; }
+    .record-extra em { font-style:normal; font-size:.72rem; color:var(--muted); }
+    .record-actions { display:flex; gap:6px; }
+    .record-actions button { width:46px; height:46px; border:0; background:transparent; border-radius:14px; color:var(--muted); cursor:pointer; font-size: 1.1rem; }
+    .record-actions button:hover { background:var(--surface-strong); color:var(--text); }
+    .record-actions .delete:hover { color:var(--danger); }
+
+    .status-low .record-dot { background: var(--info); }
+    .status-ok .record-dot { background: var(--success); }
+    .status-warn .record-dot { background: var(--warning); }
+    .status-high .record-dot { background: var(--danger); }
+
+    .empty {
+      text-align:center;
+      color:var(--muted);
+      padding:32px 14px;
+      font-size:.9rem;
+    }
+    .empty i { display:block; font-size:1.6rem; margin-bottom:12px; opacity:.55; }
+
+    .table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:16px; margin-top: 6px; }
+    table { width:100%; border-collapse:collapse; min-width:560px; }
+    th, td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--border); font-size:.82rem; }
+    th { color:var(--muted); font-weight:700; background:var(--surface-soft); }
+    tr:last-child td { border-bottom:0; }
+    .table-actions { display:flex; gap:8px; }
+    .table-actions button { min-width:42px; min-height:42px; border:0; border-radius:12px; background:var(--surface-soft); color:var(--muted); cursor:pointer; font-size: 1rem; }
+
+    .a1c-summary {
+      display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:16px;
+    }
+    .a1c-big, .a1c-change { border-radius:18px; padding:18px; background:var(--surface-soft); }
+    .a1c-big span, .a1c-change span { color:var(--muted); font-size:.78rem; display:block; margin-bottom: 4px; }
+    .a1c-big strong { font-size:2rem; letter-spacing:-.04em; }
+    .a1c-change strong { display:block; margin-top:6px; font-size:.95rem; line-height:1.4; }
+
+    .settings-group { margin-bottom:16px; }
+    .settings-group:last-child { margin-bottom:0; }
+    .settings-value { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; border-bottom:1px solid var(--border); }
+    .settings-value:last-child { border-bottom:0; }
+    .settings-value .copy strong { font-size:.9rem; display:block; margin-bottom: 4px; }
+    .settings-value .copy span { font-size:.75rem; color:var(--muted); }
+    .settings-value input, .settings-value select { width:125px; min-height:48px; text-align:right; }
+
+    .bottom-nav {
+      position: fixed;
+      z-index: 50;
+      left: 50%; bottom: 0;
+      transform: translateX(-50%);
+      width: min(100%, 860px);
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding: 10px 10px calc(10px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 -14px 35px rgba(20,25,45,.08);
+    }
+    .nav-item {
+      min-height:60px;
+      border:0; background:transparent;
+      color:var(--muted);
+      border-radius:16px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:6px; cursor:pointer;
+      font-size:.72rem; font-weight:700;
+    }
+    .nav-item i { font-size:1.15rem; }
+    .nav-item.active { color:var(--primary); background:var(--primary-soft); }
+
+    .fab {
+      position: fixed;
+      right: max(20px, calc((100vw - 860px)/2 + 20px));
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 24px);
+      z-index: 45;
+      width: 66px; height: 66px; /* Maior visibilidade/clique no mobile */
+      border:0; border-radius:50%;
+      background:var(--primary);
+      color:#fff;
+      display:grid; place-items:center;
+      font-size:1.4rem;
+      box-shadow:0 16px 34px rgba(91,92,240,.38);
+      cursor:pointer;
+      transition:.18s ease;
+    }
+    .fab:hover { transform: translateY(-2px); background:var(--primary-2); }
+    .fab:active { transform: scale(.96); }
+
+    .sheet-backdrop {
+      position:fixed; inset:0; z-index:100;
+      background:var(--backdrop);
+      opacity:0; pointer-events:none;
+      transition:opacity .22s ease;
+    }
+    .sheet-backdrop.open { opacity:1; pointer-events:auto; }
+    .bottom-sheet {
+      position:absolute;
+      left:50%; bottom:0;
+      transform:translate(-50%, 105%);
+      width:min(100%, 760px);
+      max-height:min(91vh, 850px);
+      overflow-y:auto;
+      background:var(--surface-strong);
+      border-radius:26px 26px 0 0;
+      padding:20px 24px calc(32px + var(--safe-bottom));
+      box-shadow:0 -25px 80px rgba(0,0,0,.25);
+      transition:transform .3s cubic-bezier(.2,.8,.2,1);
+    }
+    .sheet-backdrop.open .bottom-sheet { transform:translate(-50%,0); }
+    .sheet-handle { width:46px; height:6px; background:var(--border); border-radius:20px; margin:4px auto 20px; }
+    .sheet-title { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; }
+    .sheet-title h2 { font-size:1.2rem; margin-bottom: 4px;}
+    .sheet-title button { width:48px;height:48px;border:0;border-radius:14px;background:var(--surface-soft);color:var(--muted);cursor:pointer; font-size: 1.1rem;}
+    .sheet-actions { display:grid; grid-template-columns: .8fr 1.2fr; gap:14px; margin-top:16px; }
+
+    .toast-stack { position:fixed; z-index:200; left:50%; top:max(16px,env(safe-area-inset-top)); transform:translateX(-50%); width:min(calc(100% - 32px),520px); pointer-events:none; }
+    .toast { background:var(--surface-strong); color:var(--text); border:1px solid var(--border); box-shadow:var(--shadow-md); border-radius:16px; padding:14px 16px; margin-bottom:10px; display:flex; align-items:center; gap:12px; font-size:.85rem; animation:toastIn .2s ease; }
+    .toast.success i { color:var(--success); font-size: 1.1rem;} .toast.error i { color:var(--danger); font-size: 1.1rem; } .toast.info i { color:var(--primary); font-size: 1.1rem; }
+    @keyframes toastIn { from{ opacity:0; transform:translateY(-10px)} to{opacity:1;transform:none} }
+
+    .section-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .section-actions button { width:100%; }
+
+    @media (min-width: 680px) {
+      .app-shell { padding-left:32px; padding-right:32px; }
+      .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+      .fab { right:max(32px, calc((100vw - 860px)/2 + 32px)); }
+      .card { padding:24px; }
+    }
+
+    @media (max-width: 390px) {
+      .grid-3 { gap:8px; }
+      .metric { padding:14px 10px; }
+      .metric strong { font-size:1.1rem; }
+      .hero { padding:22px; }
+      .a1c-summary { grid-template-columns:1fr; }
+      .section-actions { grid-template-columns:1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.001ms !important; transition-duration:.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard" data-page="dashboard">
+      <div class="topline">
+        <div>
+          <div class="eyebrow" id="today-label">Hoje</div>
+          <h1 id="greeting-title">Olá, Gustavo</h1>
+          <p class="subtitle">Seu controle diário em um só lugar.</p>
+        </div>
+        <button class="icon-btn" id="quick-theme" aria-label="Alternar tema"><i class="fas fa-moon"></i></button>
+      </div>
+
+      <div class="hero">
+        <div class="hero-label">Última glicemia</div>
+        <div class="hero-value"><span id="latest-glucose">—</span> <small>mg/dL</small></div>
+        <div class="hero-meta" id="latest-glucose-meta">Nenhum registro ainda</div>
+        <div class="hero-row">
+          <div class="hero-chip">
+            <span>Média 7 dias</span>
+            <strong id="hero-weekly">— mg/dL</strong>
+          </div>
+          <div class="hero-chip">
+            <span>Registros hoje</span>
+            <strong id="hero-today-count">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="metric"><span>Média diária</span><strong id="avg-daily">—</strong><small>mg/dL</small></div>
+        <div class="metric"><span>Média semanal</span><strong id="avg-weekly">—</strong><small>mg/dL</small></div>
+        <div class="metric"><span>Média mensal</span><strong id="avg-monthly">—</strong><small>mg/dL</small></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title-wrap"><i class="fas fa-chart-line"></i><div><h2>Tendência glicêmica</h2><p class="card-note">Toque nos pontos para ver os valores.</p></div></div>
+          <div class="segmented" id="dashboard-range">
+            <button data-range="1">Hoje</button>
+            <button class="active" data-range="7">7d</button>
+            <button data-range="30">30d</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="dashboard-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-flask"></i><div><h2>Hemoglobina glicada</h2><p class="card-note">Evolução dos últimos exames.</p></div></div></div>
+        <div class="a1c-summary">
+          <div class="a1c-big"><span>Último exame</span><strong id="a1c-latest">—</strong><span id="a1c-date">Sem exames</span></div>
+          <div class="a1c-change"><span>Comparação</span><strong id="a1c-delta">Adicione um exame para acompanhar.</strong></div>
+        </div>
+        <div class="chart-wrap small"><canvas id="a1c-mini-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-share-nodes"></i><div><h2>Compartilhar acompanhamento</h2><p class="card-note">Resumo das médias e, quando suportado, relatório em PDF.</p></div></div></div>
+        <button class="primary-btn share-btn" id="btn-share"><i class="fab fa-whatsapp"></i> Compartilhar relatório</button>
+      </div>
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section class="page" id="page-history" data-page="history">
+      <div class="topline">
+        <div><div class="eyebrow">Análise</div><h1>Gráficos e histórico</h1><p class="subtitle">Explore glicemia, carboidratos e insulina aplicada.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title-wrap"><i class="fas fa-wave-square"></i><div><h2>Visão histórica</h2><p class="card-note">Últimos 30 dias.</p></div></div>
+        </div>
+        <div class="chart-wrap"><canvas id="history-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-list"></i><div><h2>Registros</h2><p class="card-note" id="record-count-note">0 registros</p></div></div></div>
+        <div class="history-toolbar">
+          <div class="search-box"><i class="fas fa-magnifying-glass"></i><input id="history-search" type="search" placeholder="Buscar data ou valor" aria-label="Buscar registros" /></div>
+        </div>
+        <div class="records" id="records-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-file-export"></i><div><h2>Exportar dados</h2><p class="card-note">Selecione um intervalo opcional.</p></div></div></div>
+        <div class="field-row">
+          <div class="field"><label for="exp-start">Data inicial</label><input type="date" id="exp-start" /></div>
+          <div class="field"><label for="exp-end">Data final</label><input type="date" id="exp-end" /></div>
+        </div>
+        <div class="section-actions">
+          <button class="primary-btn" id="btn-pdf"><i class="fas fa-file-pdf"></i> Gerar PDF</button>
+          <button class="secondary-btn" id="btn-csv"><i class="fas fa-file-csv"></i> Gerar CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRESCIMENTO -->
+    <section class="page" id="page-growth" data-page="growth">
+      <div class="topline">
+        <div><div class="eyebrow">Saúde</div><h1>Crescimento</h1><p class="subtitle">Peso, altura e evolução da HbA1c.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-ruler-combined"></i><div><h2>Curva de crescimento</h2><p class="card-note">Peso e altura ao longo do tempo.</p></div></div><button class="icon-btn" id="btn-add-growth" aria-label="Novo registro de crescimento"><i class="fas fa-plus"></i></button></div>
+        <div class="chart-wrap"><canvas id="growth-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-clock-rotate-left"></i><div><h2>Histórico de crescimento</h2><p class="card-note">Medidas mais recentes primeiro.</p></div></div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Peso</th><th>Altura</th><th>Ações</th></tr></thead>
+            <tbody id="growth-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-vial"></i><div><h2>Exames HbA1c</h2><p class="card-note">Compare cada exame com o anterior.</p></div></div><button class="icon-btn" id="btn-add-a1c" aria-label="Novo exame de HbA1c"><i class="fas fa-plus"></i></button></div>
+        <div class="a1c-summary">
+          <div class="a1c-big"><span>Atual</span><strong id="growth-a1c-latest">—</strong><span id="growth-a1c-date">Sem exames</span></div>
+          <div class="a1c-change"><span>Desde o anterior</span><strong id="growth-a1c-delta">—</strong></div>
+        </div>
+        <div class="chart-wrap small"><canvas id="a1c-chart"></canvas></div>
+        <div class="table-wrap" style="margin-top:12px">
+          <table style="min-width:420px">
+            <thead><tr><th>Data</th><th>HbA1c</th><th>Ações</th></tr></thead>
+            <tbody id="a1c-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURAÇÕES -->
+    <section class="page" id="page-settings" data-page="settings">
+      <div class="topline">
+        <div><div class="eyebrow">Preferências</div><h1>Configurações</h1><p class="subtitle">Parâmetros médicos usados na sugestão de dose.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-user-doctor"></i><div><h2>Parâmetros de insulina</h2><p class="card-note">Altere somente conforme orientação da equipe médica.</p></div></div></div>
+        <div class="settings-group">
+          <div class="settings-value"><div class="copy"><strong>Meta glicêmica</strong><span>Valor-alvo usado na correção</span></div><input id="setting-target" type="number" inputmode="decimal" min="1" step="1" /></div>
+          <div class="settings-value"><div class="copy"><strong>Fator de sensibilidade</strong><span>mg/dL reduzidos por 1 U</span></div><input id="setting-sensitivity" type="number" inputmode="decimal" min="0.1" step="0.1" /></div>
+          <div class="settings-value"><div class="copy"><strong>Relação carboidrato/insulina</strong><span>gramas cobertos por 1 U</span></div><input id="setting-carb-ratio" type="number" inputmode="decimal" min="0.1" step="0.1" /></div>
+          <div class="settings-value"><div class="copy"><strong>Arredondamento da dose</strong><span>Meia unidade ou unidade inteira</span></div><select id="setting-round-step"><option value="0.5">0,5 U</option><option value="1">1 U</option></select></div>
+        </div>
+        <button class="primary-btn full" id="btn-save-settings"><i class="fas fa-check"></i> Salvar parâmetros</button>
+        <p class="medical-note"><i class="fas fa-circle-info"></i> A calculadora é um apoio matemático baseado nos parâmetros informados. A dose final deve seguir o plano individual definido pela equipe de saúde.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-sliders"></i><div><h2>Aplicativo</h2><p class="card-note">Preferências locais deste dispositivo.</p></div></div></div>
+        <div class="settings-value"><div class="copy"><strong>Nome no relatório</strong><span>Usado no painel e nos PDFs</span></div><input id="setting-name" type="text" style="width:170px;text-align:left" /></div>
+        <div class="settings-value"><div class="copy"><strong>Tema</strong><span>Claro, escuro ou sistema</span></div><select id="setting-theme"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
+        <button class="secondary-btn full" id="btn-save-app-settings" style="margin-top:14px"><i class="fas fa-floppy-disk"></i> Salvar preferências</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="title-wrap"><i class="fas fa-database"></i><div><h2>Banco de dados</h2><p class="card-note">Coleções utilizadas por esta versão.</p></div></div></div>
+        <div class="settings-value"><div class="copy"><strong>Glicemia</strong><span>glycemia_records</span></div><i class="fas fa-cloud" style="color:var(--success)"></i></div>
+        <div class="settings-value"><div class="copy"><strong>Crescimento</strong><span>anthropometrics_records</span></div><i class="fas fa-cloud" style="color:var(--success)"></i></div>
+        <div class="settings-value"><div class="copy"><strong>HbA1c</strong><span>hba1c_records</span></div><i class="fas fa-cloud" style="color:var(--success)"></i></div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab-new" aria-label="Novo registro de glicemia"><i class="fas fa-plus"></i></button>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button class="nav-item active" data-target="dashboard"><i class="fas fa-house"></i><span>Início</span></button>
+    <button class="nav-item" data-target="history"><i class="fas fa-chart-line"></i><span>Histórico</span></button>
+    <button class="nav-item" data-target="growth"><i class="fas fa-weight-scale"></i><span>Crescimento</span></button>
+    <button class="nav-item" data-target="settings"><i class="fas fa-gear"></i><span>Ajustes</span></button>
+  </nav>
+
+  <!-- Bottom sheet: glicemia -->
+  <div class="sheet-backdrop" id="glycemia-sheet" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="glycemia-sheet-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title"><div><h2 id="glycemia-sheet-title">Novo registro</h2><p class="card-note">Glicemia, carboidratos e dose aplicada.</p></div><button type="button" data-close-sheet="glycemia-sheet" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+      <form id="glycemia-form">
+        <div class="field"><label for="g-value">Glicemia medida (mg/dL)</label><input type="number" id="g-value" inputmode="numeric" placeholder="Ex.: 105" min="1" required /></div>
+        <div class="field"><label for="g-carbs">Carboidratos consumidos (g)</label><input type="number" id="g-carbs" inputmode="decimal" placeholder="Ex.: 45" min="0" step="0.1" value="0" /></div>
+
+        <div class="calc-box">
+          <div class="calc-total"><span>Dose sugerida</span><strong><span id="dose-suggested">0</span> U</strong></div>
+          <div class="calc-details">
+            <div class="calc-detail"><span>Correção</span><b><span id="dose-correction">0</span> U</b></div>
+            <div class="calc-detail"><span>Alimentação</span><b><span id="dose-food">0</span> U</b></div>
+          </div>
+          <p class="medical-note" id="dose-formula-note">Meta 100 • Sensibilidade 25 • 5 g/U</p>
+        </div>
+
+        <div class="field"><label for="g-insulin">Insulina aplicada (U)</label><div class="input-action"><input type="number" id="g-insulin" inputmode="decimal" min="0" step="0.5" value="0" /><button class="mini-btn" type="button" id="btn-use-suggested" title="Usar dose sugerida" aria-label="Usar dose sugerida"><i class="fas fa-wand-magic-sparkles"></i></button></div><div class="helper">Editável: o valor aplicado é sempre uma decisão final do usuário.</div></div>
+
+        <div class="field-row">
+          <div class="field"><label for="g-date">Data</label><input type="date" id="g-date" required /></div>
+          <div class="field"><label for="g-time">Hora</label><input type="time" id="g-time" required /></div>
+        </div>
+        <div class="sheet-actions"><button type="button" class="secondary-btn" data-close-sheet="glycemia-sheet">Cancelar</button><button type="submit" class="primary-btn"><i class="fas fa-check"></i> Salvar</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom sheet: crescimento -->
+  <div class="sheet-backdrop" id="growth-sheet" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="growth-sheet-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title"><div><h2 id="growth-sheet-title">Nova medida</h2><p class="card-note">Registre peso e altura.</p></div><button type="button" data-close-sheet="growth-sheet" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+      <form id="growth-form">
+        <div class="field"><label for="growth-date">Data</label><input type="date" id="growth-date" required /></div>
+        <div class="field-row">
+          <div class="field"><label for="growth-weight">Peso (kg)</label><input type="number" id="growth-weight" inputmode="decimal" min="1" step="0.1" placeholder="Ex.: 52,4" required /></div>
+          <div class="field"><label for="growth-height">Altura (cm)</label><input type="number" id="growth-height" inputmode="decimal" min="30" step="0.1" placeholder="Ex.: 164" required /></div>
+        </div>
+        <div class="sheet-actions"><button type="button" class="secondary-btn" data-close-sheet="growth-sheet">Cancelar</button><button type="submit" class="primary-btn"><i class="fas fa-check"></i> Salvar</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom sheet: HbA1c -->
+  <div class="sheet-backdrop" id="a1c-sheet" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="a1c-sheet-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title"><div><h2 id="a1c-sheet-title">Novo exame de HbA1c</h2><p class="card-note">Informe a data e o resultado em %.</p></div><button type="button" data-close-sheet="a1c-sheet" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+      <form id="a1c-form">
+        <div class="field"><label for="a1c-date-input">Data do exame</label><input type="date" id="a1c-date-input" required /></div>
+        <div class="field"><label for="a1c-value-input">HbA1c (%)</label><input type="number" id="a1c-value-input" inputmode="decimal" min="1" max="30" step="0.1" placeholder="Ex.: 6,8" required /></div>
+        <div class="sheet-actions"><button type="button" class="secondary-btn" data-close-sheet="a1c-sheet">Cancelar</button><button type="submit" class="primary-btn"><i class="fas fa-check"></i> Salvar</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Firebase SDK e lógica do app -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    // FIREBASE INTACTO: mantido exatamente como no código fornecido.
+    const firebaseConfig = {
+      apiKey: "AIzaSyA3TTrBSk-s3fRMIXZsys0B8G5tg9u0ekE",
+      authDomain: "controle-glicemia-6b4c4.firebaseapp.com",
+      projectId: "controle-glicemia-6b4c4",
+      storageBucket: "controle-glicemia-6b4c4.firebasestorage.app",
+      messagingSenderId: "1025783024932",
+      appId: "1:1025783024932:web:524c7d975877e7521577b1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const glycemiaCol = collection(db, "glycemia_records");
+    const growthCol = collection(db, "anthropometrics_records");
+    const a1cCol = collection(db, "hba1c_records");
+
+    const DEFAULT_SETTINGS = Object.freeze({
+      target: 100,
+      sensitivity: 25,
+      carbRatio: 5,
+      roundStep: 0.5,
+      patientName: "Gustavo de Souza Rodrigues",
+      theme: "system"
+    });
+
+    const state = {
+      records: [],
+      growth: [],
+      a1c: [],
+      settings: loadSettings(),
+      editGlycemiaId: null,
+      editGrowthId: null,
+      editA1cId: null,
+      insulinManuallyEdited: false,
+      dashboardRange: 7,
+      charts: { dashboard: null, history: null, growth: null, a1c: null, a1cMini: null }
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const byId = id => document.getElementById(id);
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("glycemia_app_settings") || "{}");
+        return { ...DEFAULT_SETTINGS, ...saved };
+      } catch {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function persistSettings() {
+      localStorage.setItem("glycemia_app_settings", JSON.stringify(state.settings));
+    }
+
+    function toNumber(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function dateToLocalISO(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function dateTimeTimestamp(date, time = "00:00") {
+      const parsed = new Date(`${date}T${time || "00:00"}:00`);
+      return Number.isFinite(parsed.getTime()) ? parsed.getTime() : Date.now();
+    }
+
+    function formatDateBR(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "—";
+      const [y, m, d] = dateStr.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return "—";
+      const [y, m, d] = dateStr.split("-");
+      return `${d}/${m}`;
+    }
+
+    function formatDecimal(value, digits = 1) {
+      if (value === null || value === undefined || value === "") return "—";
+      return Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: digits });
+    }
+
+    function getRecordTimestamp(record) {
+      if (Number.isFinite(Number(record.timestamp))) return Number(record.timestamp);
+      if (record.date) return dateTimeTimestamp(record.date, record.time || "00:00");
+      return 0;
+    }
+
+    // Retrocompatibilidade: aceita tanto o novo campo quanto eventual campo legado "insulina".
+    function getRecordInsulin(record) {
+      const raw = record.insulin_applied ?? record.insulina;
+      return raw === undefined || raw === null || raw === "" ? null : toNumber(raw, null);
+    }
+
+    function getRecordCarbs(record) {
+      const raw = record.carbs ?? record.carboidratos;
+      return raw === undefined || raw === null || raw === "" ? null : toNumber(raw, null);
+    }
+
+    function normalizeRecord(id, data) {
+      return {
+        id,
+        ...data,
+        value: toNumber(data.value, 0),
+        date: data.date || "",
+        time: data.time || "",
+        timestamp: getRecordTimestamp(data),
+        carbs: getRecordCarbs(data),
+        insulin_applied: getRecordInsulin(data)
+      };
+    }
+
+    function normalizeGrowth(id, data) {
+      const date = data.date || "";
+      return {
+        id,
+        ...data,
+        date,
+        weight: toNumber(data.weight ?? data.peso, 0),
+        height: toNumber(data.height ?? data.altura, 0),
+        timestamp: Number(data.timestamp) || dateTimeTimestamp(date)
+      };
+    }
+
+    function normalizeA1c(id, data) {
+      const date = data.date || "";
+      return {
+        id,
+        ...data,
+        date,
+        value: toNumber(data.value ?? data.hba1c, 0),
+        timestamp: Number(data.timestamp) || dateTimeTimestamp(date)
+      };
+    }
+
+    function showToast(message, type = "info") {
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      const icon = type === "success" ? "fa-circle-check" : type === "error" ? "fa-circle-exclamation" : "fa-circle-info";
+      el.innerHTML = `<i class="fas ${icon}"></i><span>${escapeHtml(message)}</span>`;
+      byId("toast-stack").appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function escapeHtml(value = "") {
+      return String(value).replace(/[&<>'"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "'":"&#39;", '"':"&quot;" }[c]));
+    }
+
+    function applyTheme() {
+      const pref = state.settings.theme || "system";
+      const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+      const dark = pref === "dark" || (pref === "system" && systemDark);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      byId("quick-theme").innerHTML = `<i class="fas ${dark ? "fa-sun" : "fa-moon"}"></i>`;
+      requestAnimationFrame(refreshCharts);
+    }
+
+    function updateIdentity() {
+      const firstName = (state.settings.patientName || "Gustavo").trim().split(/\s+/)[0] || "Gustavo";
+      byId("greeting-title").textContent = `Olá, ${firstName}`;
+      byId("today-label").textContent = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long" }).format(new Date());
+    }
+
+    function setInitialDateTime() {
+      const now = new Date();
+      byId("g-date").value = dateToLocalISO(now);
+      byId("g-time").value = now.toTimeString().slice(0, 5);
+      byId("growth-date").value = dateToLocalISO(now);
+      byId("a1c-date-input").value = dateToLocalISO(now);
+    }
+
+    function openSheet(id) {
+      const sheet = byId(id);
+      sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeSheet(id) {
+      const sheet = byId(id);
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    function resetGlycemiaForm() {
+      state.editGlycemiaId = null;
+      state.insulinManuallyEdited = false;
+      byId("glycemia-form").reset();
+      byId("g-carbs").value = "0";
+      byId("g-insulin").value = "0";
+      byId("glycemia-sheet-title").textContent = "Novo registro";
+      setInitialDateTime();
+      updateDoseSuggestion(true);
+    }
+
+    function resetGrowthForm() {
+      state.editGrowthId = null;
+      byId("growth-form").reset();
+      byId("growth-sheet-title").textContent = "Nova medida";
+      byId("growth-date").value = dateToLocalISO();
+    }
+
+    function resetA1cForm() {
+      state.editA1cId = null;
+      byId("a1c-form").reset();
+      byId("a1c-sheet-title").textContent = "Novo exame de HbA1c";
+      byId("a1c-date-input").value = dateToLocalISO();
+    }
+
+    function roundToStep(value, step) {
+      const safeStep = step > 0 ? step : 0.5;
+      return Math.max(0, Math.round((value + Number.EPSILON) / safeStep) * safeStep);
+    }
+
+    function calculateDose(glucose, carbs) {
+      const target = Math.max(1, toNumber(state.settings.target, 100));
+      const sensitivity = Math.max(.1, toNumber(state.settings.sensitivity, 25));
+      const carbRatio = Math.max(.1, toNumber(state.settings.carbRatio, 5));
+      const roundStep = [0.5, 1].includes(Number(state.settings.roundStep)) ? Number(state.settings.roundStep) : 0.5;
+      const correction = glucose > target ? (glucose - target) / sensitivity : 0;
+      const food = Math.max(0, carbs) / carbRatio;
+      const suggested = roundToStep(correction + food, roundStep);
+      return { correction, food, suggested };
+    }
+
+    function updateDoseSuggestion(forceApply = false) {
+      const glucose = Math.max(0, toNumber(byId("g-value").value, 0));
+      const carbs = Math.max(0, toNumber(byId("g-carbs").value, 0));
+      const { correction, food, suggested } = calculateDose(glucose, carbs);
+      byId("dose-correction").textContent = formatDecimal(correction, 2);
+      byId("dose-food").textContent = formatDecimal(food, 2);
+      byId("dose-suggested").textContent = formatDecimal(suggested, 1);
+      byId("dose-formula-note").textContent = `Meta ${formatDecimal(state.settings.target,1)} • Sensibilidade ${formatDecimal(state.settings.sensitivity,1)} • ${formatDecimal(state.settings.carbRatio,1)} g/U`;
+      if (forceApply || !state.insulinManuallyEdited) byId("g-insulin").value = suggested;
+      byId("g-insulin").step = Number(state.settings.roundStep) === 1 ? "1" : "0.5";
+    }
+
+    function statusForGlucose(value) {
+      const val = Number(value);
+      if (val < 90) return { key: "low", label: "Baixa", css: "status-low" };
+      if (val <= 110) return { key: "ok", label: "Na faixa", css: "status-ok" };
+      if (val <= 150) return { key: "warn", label: "Atenção", css: "status-warn" };
+      return { key: "high", label: "Alta", css: "status-high" };
+    }
+
+    function average(list) {
+      if (!list.length) return null;
+      return list.reduce((sum, r) => sum + toNumber(r.value, 0), 0) / list.length;
+    }
+
+    function recordsSinceDays(days) {
+      const now = new Date();
+      const start = new Date(now);
+      start.setHours(0,0,0,0);
+      if (days > 1) start.setDate(start.getDate() - (days - 1));
+      return state.records.filter(r => r.timestamp >= start.getTime() && r.timestamp <= Date.now() + 60000);
+    }
+
+    function updateDashboard() {
+      const today = dateToLocalISO();
+      const daily = state.records.filter(r => r.date === today);
+      const weekly = recordsSinceDays(7);
+      const monthly = recordsSinceDays(30);
+      const dailyAvg = average(daily), weeklyAvg = average(weekly), monthlyAvg = average(monthly);
+      byId("avg-daily").textContent = dailyAvg === null ? "—" : Math.round(dailyAvg);
+      byId("avg-weekly").textContent = weeklyAvg === null ? "—" : Math.round(weeklyAvg);
+      byId("avg-monthly").textContent = monthlyAvg === null ? "—" : Math.round(monthlyAvg);
+      byId("hero-weekly").textContent = weeklyAvg === null ? "— mg/dL" : `${Math.round(weeklyAvg)} mg/dL`;
+      byId("hero-today-count").textContent = daily.length;
+
+      const latest = state.records[0];
+      if (latest) {
+        byId("latest-glucose").textContent = latest.value;
+        const st = statusForGlucose(latest.value);
+        byId("latest-glucose-meta").textContent = `${formatDateBR(latest.date)} às ${latest.time || "—"} • ${st.label}`;
+      } else {
+        byId("latest-glucose").textContent = "—";
+        byId("latest-glucose-meta").textContent = "Nenhum registro ainda";
+      }
+      renderDashboardChart();
+    }
+
+    function chartPalette() {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        primary: style.getPropertyValue("--primary").trim(),
+        success: style.getPropertyValue("--success").trim(),
+        warning: style.getPropertyValue("--warning").trim(),
+        danger: style.getPropertyValue("--danger").trim(),
+        info: style.getPropertyValue("--info").trim(),
+        text: style.getPropertyValue("--muted").trim(),
+        grid: style.getPropertyValue("--chart-grid").trim()
+      };
+    }
+
+    function commonChartOptions() {
+      const p = chartPalette();
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: "index" },
+        plugins: { legend: { display: false }, tooltip: { displayColors: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: p.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+          y: { grid: { color: p.grid }, ticks: { color: p.text } }
+        }
+      };
+    }
+
+    function destroyChart(key) {
+      if (state.charts[key]) { state.charts[key].destroy(); state.charts[key] = null; }
+    }
+
+    function renderDashboardChart() {
+      if (!window.Chart) return;
+      destroyChart("dashboard");
+      const data = recordsSinceDays(state.dashboardRange).slice().sort((a,b) => a.timestamp - b.timestamp);
+      const p = chartPalette();
+      state.charts.dashboard = new Chart(byId("dashboard-chart"), {
+        type: "line",
+        data: {
+          labels: data.map(r => state.dashboardRange === 1 ? (r.time || "—") : `${formatDateShort(r.date)} ${r.time || ""}`.trim()),
+          datasets: [{ data: data.map(r => r.value), borderColor: p.primary, backgroundColor: p.primary + "20", tension: .32, pointRadius: data.length > 20 ? 2 : 3.5, pointHoverRadius: 6, borderWidth: 2.5, fill: true }]
+        },
+        options: { ...commonChartOptions(), plugins: { legend: { display:false }, tooltip: { callbacks: { label: ctx => `${ctx.parsed.y} mg/dL` } } } }
+      });
+    }
+
+    function renderHistoryChart() {
+      if (!window.Chart) return;
+      destroyChart("history");
+      const data = recordsSinceDays(30).slice().sort((a,b)=>a.timestamp-b.timestamp);
+      const p = chartPalette();
+      state.charts.history = new Chart(byId("history-chart"), {
+        type: "line",
+        data: {
+          labels: data.map(r => formatDateShort(r.date)),
+          datasets: [
+            { label:"Glicemia", data:data.map(r=>r.value), yAxisID:"y", borderColor:p.primary, backgroundColor:p.primary+"18", tension:.3, borderWidth:2.3, pointRadius:2.5 },
+            { label:"Insulina", data:data.map(r=>getRecordInsulin(r)), yAxisID:"y1", borderColor:p.success, tension:.3, borderWidth:1.8, pointRadius:2, spanGaps:true }
+          ]
+        },
+        options: {
+          ...commonChartOptions(),
+          plugins:{ legend:{ display:true, labels:{ color:p.text, usePointStyle:true, boxWidth:8 } } },
+          scales:{
+            x:{ grid:{display:false}, ticks:{color:p.text,maxRotation:0,maxTicksLimit:6} },
+            y:{ position:"left", grid:{color:p.grid}, ticks:{color:p.text}, title:{display:true,text:"mg/dL",color:p.text} },
+            y1:{ position:"right", grid:{drawOnChartArea:false}, ticks:{color:p.text}, title:{display:true,text:"U",color:p.text} }
+          }
+        }
+      });
+    }
+
+    function renderGrowthChart() {
+      if (!window.Chart) return;
+      destroyChart("growth");
+      const data = state.growth.slice().sort((a,b)=>a.timestamp-b.timestamp);
+      const p = chartPalette();
+      state.charts.growth = new Chart(byId("growth-chart"), {
+        type:"line",
+        data:{
+          labels:data.map(r=>formatDateShort(r.date)),
+          datasets:[
+            { label:"Peso (kg)", data:data.map(r=>r.weight), yAxisID:"y", borderColor:p.primary, tension:.3, borderWidth:2.3, pointRadius:3 },
+            { label:"Altura (cm)", data:data.map(r=>r.height), yAxisID:"y1", borderColor:p.success, tension:.3, borderWidth:2.3, pointRadius:3 }
+          ]
+        },
+        options:{
+          ...commonChartOptions(),
+          plugins:{legend:{display:true,labels:{color:p.text,usePointStyle:true,boxWidth:8}}},
+          scales:{
+            x:{grid:{display:false},ticks:{color:p.text}},
+            y:{position:"left",grid:{color:p.grid},ticks:{color:p.text},title:{display:true,text:"kg",color:p.text}},
+            y1:{position:"right",grid:{drawOnChartArea:false},ticks:{color:p.text},title:{display:true,text:"cm",color:p.text}}
+          }
+        }
+      });
+    }
+
+    function renderA1cCharts() {
+      if (!window.Chart) return;
+      destroyChart("a1c"); destroyChart("a1cMini");
+      const data = state.a1c.slice().sort((a,b)=>a.timestamp-b.timestamp);
+      const p = chartPalette();
+      const config = canvas => new Chart(canvas, {
+        type:"line",
+        data:{ labels:data.map(r=>formatDateShort(r.date)), datasets:[{ data:data.map(r=>r.value), borderColor:p.primary, backgroundColor:p.primary+"18", fill:true, tension:.3, borderWidth:2.3, pointRadius:3.5 }] },
+        options:{ ...commonChartOptions(), plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${formatDecimal(ctx.parsed.y,1)}%`}}}, scales:{x:{grid:{display:false},ticks:{color:p.text,maxTicksLimit:5}},y:{grid:{color:p.grid},ticks:{color:p.text,callback:v=>`${v}%`}}} }
+      });
+      state.charts.a1c = config(byId("a1c-chart"));
+      state.charts.a1cMini = config(byId("a1c-mini-chart"));
+    }
+
+    function refreshCharts() {
+      renderDashboardChart(); renderHistoryChart(); renderGrowthChart(); renderA1cCharts();
+    }
+
+    function renderRecords() {
+      const query = byId("history-search").value.trim().toLowerCase();
+      const filtered = !query ? state.records : state.records.filter(r => {
+        const hay = `${r.value} ${r.date} ${formatDateBR(r.date)} ${r.time} ${getRecordCarbs(r) ?? ""} ${getRecordInsulin(r) ?? ""}`.toLowerCase();
+        return hay.includes(query);
+      });
+      byId("record-count-note").textContent = `${filtered.length} ${filtered.length === 1 ? "registro" : "registros"}`;
+      const container = byId("records-list");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty"><i class="fas fa-droplet"></i>Nenhum registro encontrado.</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(r => {
+        const s = statusForGlucose(r.value);
+        const carbs = getRecordCarbs(r);
+        const insulin = getRecordInsulin(r);
+        return `<div class="record-row ${s.css}">
+          <div class="record-dot"></div>
+          <div class="record-main">
+            <strong>${r.value} mg/dL</strong>
+            <span>${formatDateBR(r.date)} às ${escapeHtml(r.time || "—")} • ${s.label}</span>
+            <div class="record-extra"><em><i class="fas fa-bread-slice"></i> ${carbs === null ? "—" : `${formatDecimal(carbs,1)} g`}</em><em><i class="fas fa-syringe"></i> ${insulin === null ? "—" : `${formatDecimal(insulin,1)} U`}</em></div>
+          </div>
+          <div class="record-actions"><button onclick="window.editGlycemia('${r.id}')" aria-label="Editar registro"><i class="fas fa-pen"></i></button><button class="delete" onclick="window.deleteGlycemia('${r.id}')" aria-label="Excluir registro"><i class="fas fa-trash"></i></button></div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderGrowthTable() {
+      const body = byId("growth-table");
+      if (!state.growth.length) { body.innerHTML = `<tr><td colspan="4"><div class="empty">Nenhuma medida cadastrada.</div></td></tr>`; return; }
+      body.innerHTML = state.growth.map(r => `<tr><td>${formatDateBR(r.date)}</td><td>${formatDecimal(r.weight,1)} kg</td><td>${formatDecimal(r.height,1)} cm</td><td><div class="table-actions"><button onclick="window.editGrowth('${r.id}')"><i class="fas fa-pen"></i></button><button onclick="window.deleteGrowth('${r.id}')"><i class="fas fa-trash"></i></button></div></td></tr>`).join("");
+    }
+
+    function renderA1cSummary() {
+      const latest = state.a1c[0];
+      const previous = state.a1c[1];
+      const latestText = latest ? `${formatDecimal(latest.value,1)}%` : "—";
+      const dateText = latest ? formatDateBR(latest.date) : "Sem exames";
+      let deltaText = "Adicione um exame para acompanhar.";
+      if (latest && previous) {
+        const delta = latest.value - previous.value;
+        if (Math.abs(delta) < 0.05) deltaText = "Sem mudança relevante desde o anterior.";
+        else if (delta < 0) deltaText = `Caiu ${formatDecimal(Math.abs(delta),1)}% desde o último exame.`;
+        else deltaText = `Subiu ${formatDecimal(delta,1)}% desde o último exame.`;
+      }
+      byId("a1c-latest").textContent = latestText;
+      byId("a1c-date").textContent = dateText;
+      byId("a1c-delta").textContent = deltaText;
+      byId("growth-a1c-latest").textContent = latestText;
+      byId("growth-a1c-date").textContent = dateText;
+      byId("growth-a1c-delta").textContent = latest && previous ? deltaText : "—";
+
+      const body = byId("a1c-table");
+      if (!state.a1c.length) body.innerHTML = `<tr><td colspan="3"><div class="empty">Nenhum exame cadastrado.</div></td></tr>`;
+      else body.innerHTML = state.a1c.map(r => `<tr><td>${formatDateBR(r.date)}</td><td>${formatDecimal(r.value,1)}%</td><td><div class="table-actions"><button onclick="window.editA1c('${r.id}')"><i class="fas fa-pen"></i></button><button onclick="window.deleteA1c('${r.id}')"><i class="fas fa-trash"></i></button></div></td></tr>`).join("");
+      renderA1cCharts();
+    }
+
+    function getFilteredRecordsForExport() {
+      const startVal = byId("exp-start").value;
+      const endVal = byId("exp-end").value;
+      let filtered = [...state.records];
+      if (startVal) filtered = filtered.filter(r => r.timestamp >= dateTimeTimestamp(startVal, "00:00"));
+      if (endVal) filtered = filtered.filter(r => r.timestamp <= dateTimeTimestamp(endVal, "23:59"));
+      return filtered.sort((a,b)=>a.timestamp-b.timestamp);
+    }
+
+    function buildPdfBlob() {
+      const data = getFilteredRecordsForExport();
+      if (!data.length) throw new Error("Sem dados no período selecionado.");
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF();
+      const avg = average(data);
+      pdf.setFontSize(17);
+      pdf.text("Relatório de Controle Glicêmico", 14, 19);
+      pdf.setFontSize(10.5);
+      pdf.text(`Paciente: ${state.settings.patientName || "—"}`, 14, 27);
+      pdf.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, 14, 33);
+      pdf.text(`Média do período: ${avg === null ? "—" : Math.round(avg)} mg/dL`, 14, 39);
+      const rows = data.map(r => [
+        formatDateBR(r.date), r.time || "—", r.value,
+        getRecordCarbs(r) === null ? "—" : formatDecimal(getRecordCarbs(r),1),
+        getRecordInsulin(r) === null ? "—" : formatDecimal(getRecordInsulin(r),1),
+        statusForGlucose(r.value).label
+      ]);
+      pdf.autoTable({
+        head:[["Data","Hora","Glicemia","Carbs (g)","Insulina (U)","Status"]],
+        body:rows,
+        startY:45,
+        theme:"striped",
+        styles:{fontSize:8.5,cellPadding:2.5},
+        headStyles:{fillColor:[91,92,240]}
+      });
+      return pdf.output("blob");
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildShareText() {
+      const daily = average(state.records.filter(r=>r.date===dateToLocalISO()));
+      const weekly = average(recordsSinceDays(7));
+      const monthly = average(recordsSinceDays(30));
+      const latest = state.records[0];
+      return [
+        `📊 Relatório glicêmico — ${state.settings.patientName || "Paciente"}`,
+        latest ? `Última glicemia: ${latest.value} mg/dL (${formatDateBR(latest.date)} ${latest.time || ""})` : "Última glicemia: sem registro",
+        `Média hoje: ${daily === null ? "—" : Math.round(daily)} mg/dL`,
+        `Média 7 dias: ${weekly === null ? "—" : Math.round(weekly)} mg/dL`,
+        `Média 30 dias: ${monthly === null ? "—" : Math.round(monthly)} mg/dL`,
+        `Registros nos últimos 7 dias: ${recordsSinceDays(7).length}`
+      ].join("\n");
+    }
+
+    async function shareReport() {
+      const text = buildShareText();
+      try {
+        if (navigator.share) {
+          try {
+            const blob = buildPdfBlob();
+            const file = new File([blob], `Relatorio_Glicemia_${Date.now()}.pdf`, { type:"application/pdf" });
+            if (navigator.canShare?.({ files:[file] })) {
+              await navigator.share({ title:"Relatório glicêmico", text, files:[file] });
+              return;
+            }
+          } catch (e) {
+            // Sem dados para PDF ou navegador sem compartilhamento de arquivos: segue com texto.
+          }
+          await navigator.share({ title:"Relatório glicêmico", text });
+          return;
+        }
+        await navigator.clipboard.writeText(text);
+        showToast("Resumo copiado. Cole no WhatsApp ou em outro app.", "success");
+      } catch (err) {
+        if (err?.name !== "AbortError") showToast("Não foi possível compartilhar neste navegador.", "error");
+      }
+    }
+
+    // Navegação
+    $$(".nav-item").forEach(btn => btn.addEventListener("click", () => {
+      const target = btn.dataset.target;
+      $$(".nav-item").forEach(x => x.classList.toggle("active", x === btn));
+      $$(".page").forEach(p => p.classList.toggle("active", p.dataset.page === target));
+      window.scrollTo({top:0, behavior:"smooth"});
+      setTimeout(refreshCharts, 50);
+    }));
+
+    // Bottom sheets
+    $$('[data-close-sheet]').forEach(btn => btn.addEventListener("click", () => closeSheet(btn.dataset.closeSheet)));
+    $$(".sheet-backdrop").forEach(backdrop => backdrop.addEventListener("click", e => { if (e.target === backdrop) closeSheet(backdrop.id); }));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") $$(".sheet-backdrop.open").forEach(s => closeSheet(s.id)); });
+
+    byId("fab-new").addEventListener("click", () => { resetGlycemiaForm(); openSheet("glycemia-sheet"); setTimeout(()=>byId("g-value").focus(), 250); });
+    byId("btn-add-growth").addEventListener("click", () => { resetGrowthForm(); openSheet("growth-sheet"); });
+    byId("btn-add-a1c").addEventListener("click", () => { resetA1cForm(); openSheet("a1c-sheet"); });
+
+    byId("g-value").addEventListener("input", () => updateDoseSuggestion());
+    byId("g-carbs").addEventListener("input", () => updateDoseSuggestion());
+    byId("g-insulin").addEventListener("input", () => { state.insulinManuallyEdited = true; });
+    byId("btn-use-suggested").addEventListener("click", () => { state.insulinManuallyEdited = false; updateDoseSuggestion(true); });
+
+    // CRUD glicemia
+    byId("glycemia-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const value = toNumber(byId("g-value").value, 0);
+      const carbs = Math.max(0, toNumber(byId("g-carbs").value, 0));
+      const insulin = Math.max(0, toNumber(byId("g-insulin").value, 0));
+      const date = byId("g-date").value;
+      const time = byId("g-time").value;
+      const payload = { value, carbs, insulin_applied: insulin, date, time, timestamp: dateTimeTimestamp(date, time) };
+      try {
+        if (state.editGlycemiaId) await updateDoc(doc(db, "glycemia_records", state.editGlycemiaId), payload);
+        else await addDoc(glycemiaCol, payload);
+        closeSheet("glycemia-sheet"); resetGlycemiaForm(); showToast("Registro salvo com sucesso.", "success");
+      } catch (error) { console.error(error); showToast("Erro ao salvar. Verifique sua conexão e as regras do Firestore.", "error"); }
+    });
+
+    window.editGlycemia = id => {
+      const r = state.records.find(x=>x.id===id); if (!r) return;
+      state.editGlycemiaId = id; state.insulinManuallyEdited = true;
+      byId("glycemia-sheet-title").textContent = "Editar registro";
+      byId("g-value").value = r.value;
+      byId("g-carbs").value = getRecordCarbs(r) ?? 0;
+      byId("g-insulin").value = getRecordInsulin(r) ?? 0;
+      byId("g-date").value = r.date;
+      byId("g-time").value = r.time || "00:00";
+      updateDoseSuggestion(false); openSheet("glycemia-sheet");
+    };
+
+    window.deleteGlycemia = async id => {
+      if (!confirm("Excluir este registro de glicemia?")) return;
+      try { await deleteDoc(doc(db,"glycemia_records",id)); showToast("Registro excluído.","success"); }
+      catch (e) { console.error(e); showToast("Não foi possível excluir.","error"); }
+    };
+
+    // CRUD crescimento
+    byId("growth-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const date = byId("growth-date").value;
+      const payload = { date, weight: toNumber(byId("growth-weight").value), height: toNumber(byId("growth-height").value), timestamp: dateTimeTimestamp(date) };
+      try {
+        if (state.editGrowthId) await updateDoc(doc(db,"anthropometrics_records",state.editGrowthId),payload);
+        else await addDoc(growthCol,payload);
+        closeSheet("growth-sheet"); resetGrowthForm(); showToast("Medida salva.","success");
+      } catch(e){ console.error(e); showToast("Erro ao salvar a medida.","error"); }
+    });
+
+    window.editGrowth = id => {
+      const r=state.growth.find(x=>x.id===id); if(!r)return;
+      state.editGrowthId=id; byId("growth-sheet-title").textContent="Editar medida"; byId("growth-date").value=r.date; byId("growth-weight").value=r.weight; byId("growth-height").value=r.height; openSheet("growth-sheet");
+    };
+    window.deleteGrowth = async id => { if(confirm("Excluir esta medida?")) try{await deleteDoc(doc(db,"anthropometrics_records",id));showToast("Medida excluída.","success");}catch(e){showToast("Não foi possível excluir.","error");} };
+
+    // CRUD HbA1c
+    byId("a1c-form").addEventListener("submit", async e => {
+      e.preventDefault(); const date=byId("a1c-date-input").value; const payload={date,value:toNumber(byId("a1c-value-input").value),timestamp:dateTimeTimestamp(date)};
+      try { if(state.editA1cId) await updateDoc(doc(db,"hba1c_records",state.editA1cId),payload); else await addDoc(a1cCol,payload); closeSheet("a1c-sheet"); resetA1cForm(); showToast("Exame salvo.","success"); }
+      catch(e){console.error(e);showToast("Erro ao salvar o exame.","error");}
+    });
+    window.editA1c=id=>{const r=state.a1c.find(x=>x.id===id);if(!r)return;state.editA1cId=id;byId("a1c-sheet-title").textContent="Editar exame de HbA1c";byId("a1c-date-input").value=r.date;byId("a1c-value-input").value=r.value;openSheet("a1c-sheet");};
+    window.deleteA1c=async id=>{if(confirm("Excluir este exame?"))try{await deleteDoc(doc(db,"hba1c_records",id));showToast("Exame excluído.","success");}catch(e){showToast("Não foi possível excluir.","error");}};
+
+    // Settings
+    function populateSettingsUI(){
+      byId("setting-target").value=state.settings.target; byId("setting-sensitivity").value=state.settings.sensitivity; byId("setting-carb-ratio").value=state.settings.carbRatio; byId("setting-round-step").value=String(state.settings.roundStep); byId("setting-name").value=state.settings.patientName; byId("setting-theme").value=state.settings.theme;
+    }
+    byId("btn-save-settings").addEventListener("click",()=>{
+      const target=toNumber(byId("setting-target").value,100), sensitivity=toNumber(byId("setting-sensitivity").value,25), carbRatio=toNumber(byId("setting-carb-ratio").value,5), roundStep=toNumber(byId("setting-round-step").value,.5);
+      if(target<=0||sensitivity<=0||carbRatio<=0)return showToast("Os parâmetros médicos precisam ser maiores que zero.","error");
+      Object.assign(state.settings,{target,sensitivity,carbRatio,roundStep});persistSettings();updateDoseSuggestion(true);showToast("Parâmetros salvos neste dispositivo.","success");
+    });
+    byId("btn-save-app-settings").addEventListener("click",()=>{
+      const name=byId("setting-name").value.trim()||DEFAULT_SETTINGS.patientName;const theme=byId("setting-theme").value;Object.assign(state.settings,{patientName:name,theme});persistSettings();applyTheme();updateIdentity();showToast("Preferências salvas.","success");
+    });
+    byId("quick-theme").addEventListener("click",()=>{
+      const current=document.documentElement.getAttribute("data-theme");state.settings.theme=current==="dark"?"light":"dark";persistSettings();populateSettingsUI();applyTheme();
+    });
+    window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(state.settings.theme==="system")applyTheme();});
+
+    // Chart range e busca
+    $$("#dashboard-range button").forEach(btn=>btn.addEventListener("click",()=>{state.dashboardRange=Number(btn.dataset.range);$$("#dashboard-range button").forEach(x=>x.classList.toggle("active",x===btn));renderDashboardChart();}));
+    byId("history-search").addEventListener("input",renderRecords);
+
+    // Exportação e compartilhamento
+    byId("btn-pdf").addEventListener("click",()=>{try{const blob=buildPdfBlob();downloadBlob(blob,`Glicemia_${Date.now()}.pdf`);}catch(e){showToast(e.message,"error");}});
+    byId("btn-csv").addEventListener("click",()=>{
+      const data=getFilteredRecordsForExport();if(!data.length)return showToast("Sem dados no período selecionado.","error");
+      let csv="Data,Hora,Glicemia(mg/dL),Carboidratos(g),Insulina(U),Status\n";
+      data.forEach(r=>{csv+=`${formatDateBR(r.date)},${r.time||""},${r.value},${getRecordCarbs(r)??""},${getRecordInsulin(r)??""},${statusForGlucose(r.value).label}\n`;});
+      downloadBlob(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),`Glicemia_${Date.now()}.csv`);
+    });
+    byId("btn-share").addEventListener("click",shareReport);
+
+    // Listeners em tempo real. Sem orderBy no Firestore para não ocultar documentos legados sem timestamp;
+    // a ordenação é feita no cliente com fallback baseado em data/hora.
+    onSnapshot(glycemiaCol, snapshot => {
+      state.records = snapshot.docs.map(d=>normalizeRecord(d.id,d.data())).sort((a,b)=>b.timestamp-a.timestamp);
+      updateDashboard(); renderRecords(); renderHistoryChart();
+    }, error => { console.error(error); showToast("Não foi possível carregar os registros de glicemia.","error"); });
+
+    onSnapshot(growthCol, snapshot => {
+      state.growth = snapshot.docs.map(d=>normalizeGrowth(d.id,d.data())).sort((a,b)=>b.timestamp-a.timestamp);
+      renderGrowthTable(); renderGrowthChart();
+    }, error => { console.error(error); showToast("Não foi possível carregar os dados de crescimento.","error"); });
+
+    onSnapshot(a1cCol, snapshot => {
+      state.a1c = snapshot.docs.map(d=>normalizeA1c(d.id,d.data())).sort((a,b)=>b.timestamp-a.timestamp);
+      renderA1cSummary();
+    }, error => { console.error(error); showToast("Não foi possível carregar os exames de HbA1c.","error"); });
+
+    // Boot
+    populateSettingsUI(); applyTheme(); updateIdentity(); setInitialDateTime(); updateDoseSuggestion(true); renderRecords(); renderGrowthTable(); renderA1cSummary();
+  </script>
+</body>
+</html>
