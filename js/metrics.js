@@ -2,11 +2,11 @@
    Funções puras, sem DOM e sem Firebase. */
 import { isoDay } from "./utils.js";
 function statusOf(v){
-  if(v<54)  return {label:"Hipo grave", color:"var(--red)", hex:"#ff453a"};
-  if(v<70)  return {label:"Hipoglicemia", color:"var(--red)", hex:"#ff453a"};
-  if(v<=180)return {label:"No alvo", color:"var(--green)", hex:"#30d158"};
-  if(v<=250)return {label:"Acima do alvo", color:"var(--amber)", hex:"#ffb340"};
-  return {label:"Muito alta", color:"var(--orange)", hex:"#ff8a3d"};
+  if(v<54)  return {label:"Hipo grave", color:"var(--red)", hex:"#FF3B30"};
+  if(v<70)  return {label:"Hipoglicemia", color:"var(--red)", hex:"#FF3B30"};
+  if(v<=180)return {label:"No alvo", color:"var(--green)", hex:"#10B981"};
+  if(v<=250)return {label:"Acima do alvo", color:"var(--amber)", hex:"#F59E0B"};
+  return {label:"Muito alta", color:"var(--orange)", hex:"#FF4D00"};
 }
 function contextForHour(h){
   if(h<5) return "Madrugada"; if(h<8) return "Jejum"; if(h<10) return "Depois do café";

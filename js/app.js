@@ -5,9 +5,15 @@ import { renderAll, renderToday, openRegister, toast } from "./ui.js";
 import { $ } from "./utils.js";
 
 $("#today-label").textContent = new Intl.DateTimeFormat("pt-BR",
-  { weekday:"long", day:"2-digit", month:"long" }).format(new Date());
+  { weekday:"short", day:"2-digit", month:"short", year:"numeric" })
+  .format(new Date()).replace(/\./g,"").toUpperCase();
 
-function syncOnline(){ $("#offline-banner").classList.toggle("show", !navigator.onLine); }
+function syncOnline(){
+  $("#offline-banner").classList.toggle("show", !navigator.onLine);
+  const el=$("#sync-state");
+  if(el){ el.classList.toggle("off", !navigator.onLine);
+    el.innerHTML=`<i></i>${navigator.onLine?"SYNC":"OFFLINE"}`; }
+}
 addEventListener("online", syncOnline);
 addEventListener("offline", syncOnline);
 syncOnline();

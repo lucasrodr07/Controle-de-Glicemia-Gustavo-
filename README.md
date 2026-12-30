@@ -1,6 +1,8 @@
 # Glicemia · Gustavo
 
-PWA de controle glicêmico: registro rápido, tempo no alvo, análises e
+PWA de controle glicêmico (direção de arte CALIBRE: instrumento de
+telemetria biológica, régua de horizonte 40–300 mg/dL, grade exposta,
+hairlines, sem WebGL): registro rápido, tempo no alvo, análises e
 relatório para consulta. Mobile-first, instalável, offline-first e sem
 build step: os arquivos publicados são exatamente os arquivos deste projeto.
 

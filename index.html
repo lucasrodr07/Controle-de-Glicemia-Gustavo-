@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#09090B">
 <meta name="description" content="Controle glicêmico do Gustavo: registro rápido, tempo no alvo, análises e relatório para consulta.">
 <title>Glicemia · Gustavo</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,141 +13,112 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Glicemia">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <div class="eyebrow" id="today-label">Hoje</div>
-      <h1>Gustavo</h1>
+    <div class="top-meta">
+      <span id="today-label">—</span>
+      <span class="sync" id="sync-state"><i></i>SYNC</span>
     </div>
-    <button class="icon-btn" id="btn-settings" aria-label="Ajustes de dose">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
-    </button>
+    <div class="title-row">
+      <h1>GUSTAVO</h1>
+      <span class="instrument">GLICEMIA / TELEMETRIA</span>
+      <button class="settings-btn" id="btn-settings" aria-label="Ajustes de dose">AJUSTES</button>
+    </div>
   </header>
-  <div class="offline" id="offline-banner">Sem conexão agora. O app continua aberto com os dados já carregados e sincroniza quando a internet voltar.</div>
+  <div class="offline" id="offline-banner">SEM CONEXÃO — DADOS CARREGADOS NA TELA, SINCRONIZA AO VOLTAR</div>
 
   <!-- HOJE -->
   <main class="tab active" id="tab-hoje">
-    <section>
-      <div class="card hero">
-        <canvas id="orb" aria-hidden="true"></canvas>
-        <div class="veil"></div>
-        <div class="hero-in">
-          <div class="state" id="hero-state" style="color:var(--muted)">Última leitura</div>
-          <div class="big"><span id="hero-value">—</span> <span class="unit">mg/dL</span></div>
-          <div class="when" id="hero-when">Carregando registros…</div>
-          <div><span class="delta" id="hero-delta" hidden></span></div>
-        </div>
+    <section class="cockpit" aria-label="Última leitura">
+      <div class="meta-line">
+        <span id="hero-state">ÚLTIMA LEITURA</span>
+        <span id="hero-when">CARREGANDO…</span>
       </div>
+      <div class="big"><span id="hero-value">—</span><span class="unit">mg/dL</span></div>
+      <div class="delta-line"><span id="hero-delta" hidden></span></div>
+      <div class="ruler" id="ruler" role="img" aria-label="Régua de horizonte glicêmico de 40 a 300 mg/dL, zona alvo de 70 a 180"></div>
+      <div class="ruler-scale"><span>40</span><span class="z">70</span><span>100</span><span>150</span><span class="z">180</span><span>250</span><span>300</span></div>
     </section>
     <div id="hipo-slot"></div>
-    <section>
-      <div class="card">
-        <div class="streak">
-          <div class="n" id="streak-n">0</div>
-          <p id="streak-text">dias seguidos registrando. Constância é o que mostra o padrão.</p>
-        </div>
-        <div class="dots" id="streak-dots"></div>
-      </div>
+    <section class="telemetry" aria-label="Telemetria de 14 dias">
+      <div class="tele"><span class="lab">TIR 14D</span><b id="tir-pct">—</b><span class="sub">70–180 mg/dL</span></div>
+      <div class="tele"><span class="lab">MÉDIA 14D</span><b id="m-avg">—</b><span class="sub">mg/dL</span></div>
+      <div class="tele"><span class="lab">SEQUÊNCIA</span><b id="streak-n">0</b><span class="sub" id="streak-text">dias registrando</span></div>
     </section>
+    <div class="tir-strip" id="tir-bar" aria-hidden="true"></div>
+    <div class="tir-legend" id="tir-legend"></div>
     <section>
-      <div class="sec-head"><h2>Tempo no alvo</h2><span class="hint">últimos 14 dias</span></div>
-      <div class="card">
-        <div class="tir-flex">
-          <div class="tir-ring" role="img" aria-label="Tempo no alvo nos últimos 14 dias">
-            <svg viewBox="0 0 120 120">
-              <circle class="track" cx="60" cy="60" r="52"/>
-              <circle class="arc" id="tir-arc" cx="60" cy="60" r="52"
-                stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
-            </svg>
-            <div class="center"><b id="tir-pct">—</b><span>no alvo</span></div>
-          </div>
-          <div class="tir-side">
-            <div style="color:var(--muted);font-size:14px;line-height:1.5">do tempo entre<br><b style="color:var(--text);font-size:17px">70 e 180 mg/dL</b></div>
-            <div class="tir-bar" id="tir-bar"></div>
-          </div>
-        </div>
-        <div class="tir-legend" id="tir-legend" style="margin-top:14px"></div>
-      </div>
-    </section>
-    <section>
-      <div class="grid2">
-        <div class="metric"><div class="lab">Média 14d</div><div class="val" id="m-avg">—</div><div class="sub">mg/dL</div></div>
-        <div class="metric"><div class="lab">Hoje</div><div class="val" id="m-today">0</div><div class="sub" id="m-today-sub">registros</div></div>
-        <div class="metric"><div class="lab">Variabilidade</div><div class="val" id="m-cv">—</div><div class="sub">CV% · meta até 36%</div></div>
-        <div class="metric"><div class="lab">HbA1c estimada</div><div class="val" id="m-gmi">—</div><div class="sub">GMI a partir da média</div></div>
-      </div>
-    </section>
-    <section>
-      <div class="sec-head"><h2>Registros de hoje</h2><span class="hint" id="today-count"></span></div>
-      <div class="card" id="today-list" style="padding-top:6px;padding-bottom:6px"></div>
+      <div class="sec-head"><h2>HOJE</h2><span class="hint" id="today-count"></span></div>
+      <div class="list" id="today-list"></div>
     </section>
   </main>
 
   <!-- ANÁLISES -->
   <main class="tab" id="tab-analises">
-    <section>
+    <section class="analysis-top">
       <div class="seg" id="range-seg" role="tablist" aria-label="Período">
-        <button data-range="7" class="active">7 dias</button>
-        <button data-range="30">30 dias</button>
-        <button data-range="90">90 dias</button>
+        <button data-range="7">7D</button>
+        <button data-range="14">14D</button>
+        <button data-range="30" class="active">30D</button>
+        <button data-range="90">90D</button>
       </div>
+      <button class="pdf-btn" id="btn-pdf">PDF MÉDICO</button>
     </section>
     <section>
-      <div class="sec-head"><h2>Tendência</h2><span class="hint" id="trend-hint"></span></div>
-      <div class="card chart-card" id="trend-chart"></div>
+      <div class="sec-head"><h2>TEMPO NO ALVO</h2><span class="hint" id="a-tir-hint"></span></div>
+      <div class="tir-bar-big" id="a-tir-bar"></div>
+      <div class="tir-legend" id="a-tir-legend"></div>
     </section>
     <section>
-      <div class="grid2">
-        <div class="metric"><div class="lab">Média</div><div class="val" id="a-avg">—</div><div class="sub">mg/dL no período</div></div>
-        <div class="metric"><div class="lab">No alvo</div><div class="val" id="a-tir">—</div><div class="sub">70 a 180 mg/dL</div></div>
-        <div class="metric"><div class="lab">Hipos</div><div class="val" id="a-hypo">—</div><div class="sub">abaixo de 70 mg/dL</div></div>
-        <div class="metric"><div class="lab">Picos</div><div class="val" id="a-high">—</div><div class="sub">acima de 250 mg/dL</div></div>
+      <div class="sec-head"><h2>TENDÊNCIA</h2><span class="hint" id="trend-hint"></span></div>
+      <div class="chart-box" id="trend-chart"></div>
+    </section>
+    <section class="grade" aria-label="Indicadores do período">
+      <div class="cell"><span class="lab">MÉDIA</span><b id="a-avg">—</b><span class="sub">mg/dL</span></div>
+      <div class="cell"><span class="lab">CV</span><b id="a-cv">—</b><span class="sub">meta ≤ 36%</span></div>
+      <div class="cell"><span class="lab">GMI</span><b id="a-gmi">—</b><span class="sub">HbA1c estimada</span></div>
+      <div class="cell"><span class="lab">HbA1c LAB</span><b id="a-a1c">—</b><span class="sub" id="a-a1c-sub">último exame</span></div>
+      <div class="cell"><span class="lab">HIPOS</span><b id="a-hypo">—</b><span class="sub">&lt; 70 mg/dL</span></div>
+      <div class="cell"><span class="lab">PICOS</span><b id="a-high">—</b><span class="sub">&gt; 250 mg/dL</span></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>DIA MODAL</h2><span class="hint">MÉDIA POR HORA · 30D</span></div>
+      <div class="chart-box" id="modal-chart"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>LEITURA DO PERÍODO</h2><span class="hint">HORÁRIOS CRÍTICOS</span></div>
+      <div class="list" id="critical-list"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>ANTROPOMETRIA</h2><button class="text-btn" id="btn-add-growth">+ MEDIDA</button></div>
+      <div class="grade grade-3">
+        <div class="cell"><span class="lab">PESO</span><b id="g-weight">—</b><span class="sub" id="g-weight-sub">kg</span></div>
+        <div class="cell"><span class="lab">ALTURA</span><b id="g-height">—</b><span class="sub" id="g-height-sub">cm</span></div>
+        <div class="cell"><span class="lab">IMC</span><b id="g-bmi">—</b><span class="sub">kg/m²</span></div>
       </div>
+      <div class="list" id="growth-list"></div>
+      <button class="btn ghost" id="btn-add-a1c">REGISTRAR EXAME HbA1c</button>
+      <div class="list" id="a1c-list"></div>
     </section>
     <section>
-      <div class="sec-head"><h2>Dia típico</h2><span class="hint">média por hora, 30 dias</span></div>
-      <div class="card chart-card" id="modal-chart"></div>
-    </section>
-    <section>
-      <div class="sec-head"><h2>Horários críticos</h2><span class="hint">onde foge do alvo</span></div>
-      <div class="card" id="critical-list" style="padding-top:6px;padding-bottom:6px"></div>
-    </section>
-    <section>
-      <div class="sec-head"><h2>Crescimento</h2><button class="hint" id="btn-add-growth" style="font-weight:750;color:var(--green);min-height:48px">Adicionar</button></div>
-      <div class="grid2" style="margin-bottom:12px">
-        <div class="metric"><div class="lab">Peso</div><div class="val" id="g-weight">—</div><div class="sub" id="g-weight-sub">kg</div></div>
-        <div class="metric"><div class="lab">Altura</div><div class="val" id="g-height">—</div><div class="sub" id="g-height-sub">cm</div></div>
-        <div class="metric"><div class="lab">IMC</div><div class="val" id="g-bmi">—</div><div class="sub">kg/m²</div></div>
-        <div class="metric"><div class="lab">HbA1c</div><div class="val" id="g-a1c">—</div><div class="sub" id="g-a1c-sub">último exame</div></div>
-      </div>
-      <div class="card" id="growth-list" style="padding-top:6px;padding-bottom:6px"></div>
-      <div class="stack" style="margin-top:12px">
-        <button class="btn ghost" id="btn-add-a1c">Registrar exame de HbA1c</button>
-      </div>
-      <div class="card" id="a1c-list" style="padding-top:6px;padding-bottom:6px;margin-top:12px"></div>
-    </section>
-    <section>
-      <div class="sec-head"><h2>Histórico</h2><span class="hint" id="history-count"></span></div>
-      <div class="card" id="history-list" style="padding-top:6px;padding-bottom:6px"></div>
+      <div class="sec-head"><h2>HISTÓRICO</h2><span class="hint" id="history-count"></span></div>
+      <div class="list" id="history-list"></div>
     </section>
   </main>
 
   <!-- RELATÓRIO -->
   <main class="tab" id="tab-relatorio">
     <section class="no-print">
-      <div class="sec-head"><h2>Relatório para consulta</h2><span class="hint">últimos 30 dias</span></div>
+      <div class="sec-head"><h2>RELATÓRIO</h2><span class="hint">ÚLTIMOS 30 DIAS</span></div>
       <div class="stack">
-        <button class="btn" id="btn-print">
-          <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          Imprimir ou salvar em PDF
-        </button>
-        <button class="btn ghost" id="btn-share">
-          <svg viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 15v6h14v-6"/></svg>
-          Compartilhar resumo
-        </button>
+        <button class="btn" id="btn-print">IMPRIMIR / SALVAR PDF</button>
+        <button class="btn ghost" id="btn-share">COMPARTILHAR RESUMO</button>
       </div>
     </section>
     <section>
@@ -157,46 +128,40 @@
 </div>
 
 <nav class="no-print" aria-label="Navegação principal">
-  <div class="inner">
-    <button data-tab="hoje" class="active">
-      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Hoje
-    </button>
-    <button data-tab="analises">
-      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Análises
-    </button>
-    <button id="fab" aria-label="Registrar glicemia"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button data-tab="relatorio">
-      <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Relatório
-    </button>
-  </div>
+  <button data-tab="hoje" class="active">HOJE</button>
+  <button data-tab="analises">ANÁLISES</button>
+  <button id="fab" aria-label="Registrar glicemia">+ MEDIR</button>
+  <button data-tab="relatorio">RELATÓRIO</button>
 </nav>
 
 <!-- REGISTRAR -->
-<div class="sheet-wrap" id="sheet-register" aria-hidden="true">
-  <div class="sheet-bg" data-close></div>
+<div class="sheet-wrap fullscreen" id="sheet-register" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="Registrar glicemia">
-    <div class="grab"></div>
-    <h2 id="reg-title">Registrar glicemia</h2>
-    <p class="sub" id="reg-context">Contexto pelo horário. Ajuste se for outro momento.</p>
+    <div class="sheet-top">
+      <h2 id="reg-title">MEDIR</h2>
+      <button class="text-btn" data-close>FECHAR ✕</button>
+    </div>
+    <p class="sub" id="reg-context">CONTEXTO PELO RELÓGIO — AJUSTE SE FOR OUTRO MOMENTO</p>
     <div class="ctx" id="ctx-chips"></div>
     <div class="readout">
-      <div class="num"><span id="reg-num">—</span> <small>mg/dL</small></div>
+      <div class="num"><span id="reg-num">—</span><small>mg/dL</small></div>
       <div class="st" id="reg-state"></div>
+      <div class="readout-bar"><i id="reg-bar"></i></div>
     </div>
     <div class="keypad" id="keypad"></div>
     <div class="fields">
-      <div class="field"><label for="f-carbs">Carboidratos (g)</label><input id="f-carbs" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></div>
-      <div class="field"><label for="f-insulin">Insulina (U)</label><input id="f-insulin" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
-      <div class="field"><label for="f-date">Data</label><input id="f-date" type="date"></div>
-      <div class="field"><label for="f-time">Hora</label><input id="f-time" type="time"></div>
+      <div class="field"><label for="f-carbs">CARBOIDRATOS (g)</label><input id="f-carbs" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></div>
+      <div class="field"><label for="f-insulin">INSULINA (U)</label><input id="f-insulin" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
+      <div class="field"><label for="f-date">DATA</label><input id="f-date" type="date"></div>
+      <div class="field"><label for="f-time">HORA</label><input id="f-time" type="time"></div>
     </div>
     <div class="dose" id="dose-box">
-      <div class="top"><b>Sugestão de dose</b><span class="sug"><span id="dose-sug">0</span> U</span></div>
+      <div class="top"><span>SUGESTÃO DE DOSE</span><span class="sug"><span id="dose-sug">0</span> U</span></div>
       <p id="dose-detail">Correção 0 U + refeição 0 U.</p>
       <p>Sugestão calculada com os parâmetros salvos. Não substitui a orientação da equipe que acompanha o Gustavo. Confira antes de aplicar.</p>
-      <button class="use" id="btn-use-dose">Usar sugestão</button>
+      <button class="use" id="btn-use-dose">USAR SUGESTÃO</button>
     </div>
-    <button class="btn" id="btn-save" disabled>Salvar registro</button>
+    <button class="btn save" id="btn-save" disabled>SALVAR REGISTRO</button>
   </div>
 </div>
 
@@ -204,15 +169,14 @@
 <div class="sheet-wrap" id="sheet-growth" aria-hidden="true">
   <div class="sheet-bg" data-close></div>
   <div class="sheet" role="dialog" aria-label="Registrar medida">
-    <div class="grab"></div>
-    <h2 id="growth-title">Nova medida</h2>
-    <p class="sub">Peso e altura para acompanhar o crescimento.</p>
+    <div class="sheet-top"><h2 id="growth-title">NOVA MEDIDA</h2><button class="text-btn" data-close>FECHAR ✕</button></div>
+    <p class="sub">PESO E ALTURA — ACOMPANHAMENTO DO CRESCIMENTO</p>
     <div class="fields">
-      <div class="field"><label for="gr-weight">Peso (kg)</label><input id="gr-weight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0,0"></div>
-      <div class="field"><label for="gr-height">Altura (cm)</label><input id="gr-height" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
-      <div class="field" style="grid-column:1/-1"><label for="gr-date">Data</label><input id="gr-date" type="date"></div>
+      <div class="field"><label for="gr-weight">PESO (kg)</label><input id="gr-weight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0,0"></div>
+      <div class="field"><label for="gr-height">ALTURA (cm)</label><input id="gr-height" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
+      <div class="field" style="grid-column:1/-1"><label for="gr-date">DATA</label><input id="gr-date" type="date"></div>
     </div>
-    <button class="btn" id="btn-save-growth">Salvar medida</button>
+    <button class="btn save" id="btn-save-growth">SALVAR MEDIDA</button>
   </div>
 </div>
 
@@ -220,14 +184,13 @@
 <div class="sheet-wrap" id="sheet-a1c" aria-hidden="true">
   <div class="sheet-bg" data-close></div>
   <div class="sheet" role="dialog" aria-label="Registrar HbA1c">
-    <div class="grab"></div>
-    <h2 id="a1c-title">Exame de HbA1c</h2>
-    <p class="sub">Resultado do laboratório, em porcentagem.</p>
+    <div class="sheet-top"><h2 id="a1c-title">EXAME HbA1c</h2><button class="text-btn" data-close>FECHAR ✕</button></div>
+    <p class="sub">RESULTADO DO LABORATÓRIO, EM PORCENTAGEM</p>
     <div class="fields">
       <div class="field"><label for="a1c-value">HbA1c (%)</label><input id="a1c-value" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0,0"></div>
-      <div class="field"><label for="a1c-date">Data</label><input id="a1c-date" type="date"></div>
+      <div class="field"><label for="a1c-date">DATA</label><input id="a1c-date" type="date"></div>
     </div>
-    <button class="btn" id="btn-save-a1c">Salvar exame</button>
+    <button class="btn save" id="btn-save-a1c">SALVAR EXAME</button>
   </div>
 </div>
 
@@ -235,16 +198,15 @@
 <div class="sheet-wrap" id="sheet-settings" aria-hidden="true">
   <div class="sheet-bg" data-close></div>
   <div class="sheet" role="dialog" aria-label="Ajustes de dose">
-    <div class="grab"></div>
-    <h2>Parâmetros de dose</h2>
-    <p class="sub">Usados só na sugestão do registro. Salvos neste aparelho.</p>
+    <div class="sheet-top"><h2>PARÂMETROS DE DOSE</h2><button class="text-btn" data-close>FECHAR ✕</button></div>
+    <p class="sub">USADOS SÓ NA SUGESTÃO DO REGISTRO — SALVOS NESTE APARELHO</p>
     <div class="fields">
-      <div class="field"><label for="s-target">Meta (mg/dL)</label><input id="s-target" type="number" inputmode="decimal" min="1"></div>
-      <div class="field"><label for="s-sens">Sensibilidade</label><input id="s-sens" type="number" inputmode="decimal" min="0.1"></div>
-      <div class="field"><label for="s-ratio">Carboidrato por unidade (g/U)</label><input id="s-ratio" type="number" inputmode="decimal" min="0.1"></div>
-      <div class="field"><label for="s-step">Passo da caneta (U)</label><input id="s-step" type="number" inputmode="decimal" min="0.1" step="0.5"></div>
+      <div class="field"><label for="s-target">META (mg/dL)</label><input id="s-target" type="number" inputmode="decimal" min="1"></div>
+      <div class="field"><label for="s-sens">SENSIBILIDADE</label><input id="s-sens" type="number" inputmode="decimal" min="0.1"></div>
+      <div class="field"><label for="s-ratio">CARBOIDRATO POR UNIDADE (g/U)</label><input id="s-ratio" type="number" inputmode="decimal" min="0.1"></div>
+      <div class="field"><label for="s-step">PASSO DA CANETA (U)</label><input id="s-step" type="number" inputmode="decimal" min="0.1" step="0.5"></div>
     </div>
-    <button class="btn" id="btn-save-settings">Salvar parâmetros</button>
+    <button class="btn save" id="btn-save-settings">SALVAR PARÂMETROS</button>
   </div>
 </div>
 

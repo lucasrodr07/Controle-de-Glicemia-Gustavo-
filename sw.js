@@ -1,6 +1,6 @@
 /* Glicemia Gustavo — offline-first.
    Cache do app shell; Firebase/Firestore sempre pela rede (tempo real). */
-const CACHE = "glicemia-v2";
+const CACHE = "glicemia-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,6 @@ const SHELL = [
   "./js/metrics.js",
   "./js/charts.js",
   "./js/utils.js",
-  "./js/orb.js",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
