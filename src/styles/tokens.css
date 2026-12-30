@@ -1,0 +1,153 @@
+/* ==========================================================================
+   MARÉ — Design Tokens: Temas (Claro/Escuro), 4 Paletas de Oceano,
+   3 Famílias de Fonte e 3 Tamanhos de Texto (persistidos localmente).
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  --bg: #F4F6F5;
+  --bg-subtle: #EAEFED;
+  --surface: #FFFFFF;
+  --surface-2: #F0F4F3;
+  --surface-warm: #F6F1E8;
+  --warm-line: #E4DACB;
+
+  --line: rgba(20, 44, 52, 0.09);
+  --line-strong: rgba(20, 44, 52, 0.16);
+
+  --ink: #152830;
+  --ink-2: #4A636E;
+  --ink-3: #7A9099;
+
+  --accent: #1B7A78;
+  --accent-deep: #135B5B;
+  --accent-soft: rgba(27, 122, 120, 0.11);
+  --accent-ink: #FFFFFF;
+
+  /* Cores estritamente de estado clínico */
+  --state-ok: #19826A;
+  --state-high: #B87414;
+  --state-peak: #C24E29;
+  --state-low: #CE3538;
+
+  --shadow-soft: 0 10px 30px rgba(15, 42, 52, 0.07), 0 2px 6px rgba(15, 42, 52, 0.04);
+  --shadow-dock: 0 14px 34px rgba(12, 38, 48, 0.14), 0 2px 8px rgba(12, 38, 48, 0.08);
+  --dock-bg: rgba(255, 255, 255, 0.94);
+
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: var(--font-sans);
+  --font-display: var(--font-sans);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dock-h: 64px;
+}
+
+/* Tema Escuro — Maré Noturna Serena */
+:root[data-theme="dark"] {
+  --bg: #0B1419;
+  --bg-subtle: #101D24;
+  --surface: #122129;
+  --surface-2: #172A34;
+  --surface-warm: #162228;
+  --warm-line: rgba(212, 232, 238, 0.10);
+
+  --line: rgba(214, 236, 242, 0.09);
+  --line-strong: rgba(214, 236, 242, 0.17);
+
+  --ink: #EDF4F6;
+  --ink-2: #A8BEC8;
+  --ink-3: #839BA6;
+
+  --accent: #4CB8B2;
+  --accent-deep: #389B96;
+  --accent-soft: rgba(76, 184, 178, 0.14);
+  --accent-ink: #07191C;
+
+  --state-ok: #38C4A0;
+  --state-high: #EBB04E;
+  --state-peak: #E87A52;
+  --state-low: #F05D5E;
+
+  --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.34);
+  --shadow-dock: 0 18px 40px rgba(0, 0, 0, 0.62);
+  --dock-bg: rgba(13, 25, 32, 0.98);
+}
+
+/* 4 Paletas de Cor do Oceano */
+:root[data-theme="light"][data-palette="lagoon"] {
+  --bg: #F3F7FA;
+  --bg-subtle: #E7F0F6;
+  --surface-2: #EDF4F8;
+  --accent: #1B7CA0;
+  --accent-deep: #135D7B;
+  --accent-soft: rgba(27, 124, 160, 0.11);
+}
+:root[data-theme="dark"][data-palette="lagoon"] {
+  --bg: #0A141C;
+  --surface: #11202C;
+  --surface-2: #162A39;
+  --accent: #5BC0E0;
+  --accent-deep: #3EA3C4;
+  --accent-soft: rgba(91, 192, 224, 0.14);
+}
+
+:root[data-theme="light"][data-palette="coral"] {
+  --bg: #F8F5F0;
+  --bg-subtle: #EFEAE1;
+  --surface-2: #F4EFE7;
+  --accent: #B56A4D;
+  --accent-deep: #945238;
+  --accent-soft: rgba(181, 106, 77, 0.12);
+}
+:root[data-theme="dark"][data-palette="coral"] {
+  --bg: #121517;
+  --surface: #1A1F23;
+  --surface-2: #22292E;
+  --surface-warm: #1D1E20;
+  --accent: #DF9E7F;
+  --accent-deep: #C48262;
+  --accent-soft: rgba(223, 158, 127, 0.15);
+}
+
+:root[data-theme="light"][data-palette="abyss"] {
+  --bg: #F3F5F8;
+  --bg-subtle: #E8ECF2;
+  --surface-2: #ECF0F6;
+  --accent: #315884;
+  --accent-deep: #234164;
+  --accent-soft: rgba(49, 88, 132, 0.11);
+}
+:root[data-theme="dark"][data-palette="abyss"] {
+  --bg: #0A1018;
+  --surface: #111C2A;
+  --surface-2: #172537;
+  --accent: #76A7DE;
+  --accent-deep: #5889C2;
+  --accent-soft: rgba(118, 167, 222, 0.15);
+}
+
+/* 3 Famílias de Fonte */
+:root[data-font="organic"] {
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+:root[data-font="editorial"] {
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+:root[data-font="clean"] {
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* 3 Tamanhos de Fonte */
+:root[data-size="sm"] { font-size: 14.5px; }
+:root[data-size="md"] { font-size: 16px; }
+:root[data-size="lg"] { font-size: 18px; }

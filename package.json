@@ -1,0 +1,20 @@
+{
+  "name": "mare-glicemia-gustavo",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MARÉ — PWA acolhedor de controle glicêmico do Gustavo com ondas suaves, personalização local, tags e relatório médico A4.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "firebase": "^10.8.1"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^1.0.0"
+  }
+}

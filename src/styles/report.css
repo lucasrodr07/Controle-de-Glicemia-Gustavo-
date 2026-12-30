@@ -1,0 +1,216 @@
+/* ==========================================================================
+   MARÉ — Relatório Médico Editorial A4 (Tela + Impressão PDF limpa)
+   ========================================================================== */
+
+.report-controls { margin-top: 8px; }
+.report-seg { margin-top: 12px; }
+.report-actions { display: grid; gap: 8px; margin-top: 12px; }
+.report-actions .btn.soft { margin-top: 0; }
+.report-stage { margin-top: 18px; }
+
+.report-sheet {
+  background: #FAF8F4;
+  color: #16242A;
+  padding: 26px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.report-head {
+  border-bottom: 2px solid #16242A;
+  padding-bottom: 12px;
+}
+
+.report-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1B7A78;
+  margin-bottom: 4px;
+}
+
+.report-sheet h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #16242A;
+}
+
+.report-meta {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #5C6E75;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.report-monument {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 0 14px;
+  border-bottom: 1px solid #DFD8CC;
+}
+
+.monument-figure {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 4.5rem;
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.03em;
+  color: #16242A;
+}
+
+.monument-side {
+  border-left: 1px solid #DFD8CC;
+  padding-left: 16px;
+}
+
+.monument-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5C6E75;
+}
+
+.monument-caption {
+  margin: 5px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #2B3D44;
+}
+
+.report-tir-strip {
+  display: flex;
+  height: 12px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #16242A;
+}
+
+.report-tir-strip i { display: block; height: 100%; }
+
+.report-tir-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.7rem;
+  color: #5C6E75;
+  margin-bottom: 14px;
+}
+
+.report-tir-leg b { color: #16242A; }
+
+.report-sheet .rgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1.5px solid #16242A;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.report-sheet .rgrid div {
+  padding: 10px 9px;
+  border-left: 1px solid #DFD8CC;
+  border-top: 1px solid #DFD8CC;
+}
+
+.report-sheet .rgrid div:nth-child(-n+3) { border-top: 0; }
+.report-sheet .rgrid div:nth-child(3n+1) { border-left: 0; }
+.report-sheet .rgrid b { display: block; font-size: 1.15rem; font-weight: 800; color: #16242A; }
+.report-sheet .rgrid span { display: block; font-size: 0.66rem; color: #5C6E75; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.report-sec-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #16242A;
+  margin: 18px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #16242A;
+}
+
+.report-chart-wrap {
+  border: 1px solid #E2DBD0;
+  border-radius: 8px;
+  padding: 6px 4px 2px;
+  background: #FFFFFF;
+}
+
+.report-chart-wrap svg { display: block; width: 100%; height: auto; }
+
+.report-facts { display: grid; gap: 6px; margin-top: 8px; }
+.report-facts p { margin: 0; font-size: 0.8rem; line-height: 1.5; color: #2B3D44; }
+
+.report-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-sheet th {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+  border-top: 1.5px solid #16242A;
+  border-bottom: 1px solid #16242A;
+  padding: 6px 4px;
+  color: #16242A;
+}
+
+.report-sheet td {
+  border-bottom: 1px solid #E7E1D7;
+  padding: 6px 4px;
+  color: #2B3D44;
+}
+
+.report-sheet td.nowrap { white-space: nowrap; }
+
+.report-sheet .st-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.rep-tag { font-size: 0.66rem; color: #5C6E75; }
+
+.report-sheet .foot {
+  font-size: 0.68rem;
+  color: #6E7E85;
+  margin-top: 18px;
+  border-top: 1px solid #16242A;
+  padding-top: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 380px) {
+  .monument-figure { font-size: 3.6rem; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff !important; color: #16242A !important; padding: 0 !important; }
+  header.app-header, nav.dock, .no-print, .offline-bar, .toast, .sheet-wrap { display: none !important; }
+  .wrap { max-width: none !important; padding: 0 !important; }
+  .tab { display: none !important; }
+  #tab-relatorio { display: block !important; animation: none !important; }
+  .report-stage { margin: 0; }
+  .report-sheet { background: #fff; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+  .report-chart-wrap, .report-monument { break-inside: avoid; }
+  tr { break-inside: avoid; }
+}
