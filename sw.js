@@ -1,6 +1,6 @@
-/* Glicemia Gustavo — offline-first.
-   Cache do app shell; Firebase/Firestore sempre pela rede (tempo real). */
-const CACHE = "glicemia-v3";
+/* Glicemia Gustavo — CALIBRE II offline-first.
+   Cache do app shell e fontes; Firebase/Firestore sempre pela rede (tempo real). */
+const CACHE = "glicemia-v4";
 const SHELL = [
   "./",
   "./index.html",
@@ -33,16 +33,19 @@ self.addEventListener("activate", event => {
   );
 });
 
+const CACHEABLE_EXTERNAL = ["gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
-  /* SDK do Firebase e Firestore: rede, com cache do SDK como reserva */
-  if (url.hostname.endsWith("gstatic.com")) {
+
+  /* SDK do Firebase e Google Fonts: cache com atualização em segundo plano */
+  if (CACHEABLE_EXTERNAL.some(host => url.hostname.endsWith(host))) {
     event.respondWith(
       caches.open(CACHE).then(async cache => {
         const cached = await cache.match(event.request);
         const network = fetch(event.request).then(res => {
-          if (res.ok) cache.put(event.request, res.clone());
+          if (res.ok || res.type === "opaque") cache.put(event.request, res.clone());
           return res;
         }).catch(() => cached);
         return cached || network;
@@ -50,7 +53,10 @@ self.addEventListener("fetch", event => {
     );
     return;
   }
-  if (url.origin !== self.location.origin) return; /* Firestore etc.: direto na rede */
+
+  /* Firestore / APIs externas: sempre direto na rede */
+  if (url.origin !== self.location.origin) return;
+
   /* App shell: cache primeiro, atualiza em segundo plano */
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(cached => {

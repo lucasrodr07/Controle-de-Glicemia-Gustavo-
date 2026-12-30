@@ -7,9 +7,29 @@ const DEFAULT_SETTINGS = Object.freeze({ target:100, sensitivity:25, carbRatio:5
 const CONTEXTS = ["Jejum","Antes do café","Depois do café","Antes do almoço","Depois do almoço",
   "Antes do jantar","Depois do jantar","Antes de dormir","Madrugada","Outro momento"];
 
-const state = { records:[], growth:[], a1c:[], settings:loadSettings(), range:30,
-  editId:null, editGrowthId:null, editA1cId:null, entry:"", context:"", insulinTouched:false,
-  hipoTimer:null, hipoEndsAt:0 };
+function loadHipoEndsAt(){
+  try{
+    const t=Number(localStorage.getItem("glycemia_hipo_ends_at")||0);
+    return t>Date.now()?t:0;
+  }catch{ return 0; }
+}
+function persistHipoEndsAt(ts){
+  try{
+    if(ts>Date.now()) localStorage.setItem("glycemia_hipo_ends_at", String(ts));
+    else localStorage.removeItem("glycemia_hipo_ends_at");
+  }catch{}
+}
+
+const state = {
+  records:[], growth:[], a1c:[],
+  settings:loadSettings(),
+  range:30, reportRange:30, homeCurveMode:"auto",
+  historyFilter:"all", historyLimit:60,
+  editId:null, editGrowthId:null, editA1cId:null,
+  entry:"", context:"", insulinTouched:false,
+  hipoTimer:null, hipoEndsAt:loadHipoEndsAt(),
+  synced:false
+};
 
 function loadSettings(){
   try{ return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("glycemia_app_settings")||"{}") }; }
@@ -25,11 +45,12 @@ const normGrowth=(id,d)=>({ id,...d, date:d.date||"", weight:num(d.weight??d.pes
 const normA1c=(id,d)=>({ id,...d, date:d.date||"", value:num(d.value??d.hba1c),
   timestamp:Number(d.timestamp)||tsOf(d.date) });
 
-
 function subscribe(onChange, onError){
   const sortDesc = list => list.sort((a,b)=>b.timestamp-a.timestamp);
   onSnapshot(glycemiaCol, snap=>{
-    state.records=sortDesc(snap.docs.map(d=>normRecord(d.id,d.data()))); onChange();
+    state.records=sortDesc(snap.docs.map(d=>normRecord(d.id,d.data())));
+    state.synced=true;
+    onChange();
   }, onError);
   onSnapshot(growthCol, snap=>{
     state.growth=sortDesc(snap.docs.map(d=>normGrowth(d.id,d.data()))); onChange();
@@ -39,4 +60,4 @@ function subscribe(onChange, onError){
   }, onError);
 }
 
-export { DEFAULT_SETTINGS, CONTEXTS, state, persistSettings, subscribe };
+export { DEFAULT_SETTINGS, CONTEXTS, state, persistSettings, persistHipoEndsAt, subscribe };

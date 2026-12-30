@@ -10,6 +10,17 @@ const tsOf = (date,time="00:00")=>{ const t=new Date(`${date}T${time||"00:00"}:0
 const dateBR = s => /^\d{4}-\d{2}-\d{2}$/.test(s||"") ? `${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}` : "—";
 const dateShort = s => /^\d{4}-\d{2}-\d{2}$/.test(s||"") ? `${s.slice(8,10)}/${s.slice(5,7)}` : "—";
 
+const MONTHS_PT = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+function dayGroupLabel(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return "—";
+  const today=isoDay();
+  if(iso===today) return "HOJE";
+  const y=new Date(); y.setDate(y.getDate()-1);
+  if(iso===isoDay(y)) return "ONTEM";
+  const m=MONTHS_PT[Number(iso.slice(5,7))-1]||"";
+  return `${iso.slice(8,10)} ${m}`;
+}
+
 function ago(ts){
   const min = Math.max(0, Math.round((Date.now()-ts)/60000));
   if(min<1) return "agora mesmo";
@@ -20,4 +31,12 @@ function ago(ts){
   return d===1 ? "ontem" : `há ${d} dias`;
 }
 
-export { $, $$, num, esc, fmt, isoDay, tsOf, dateBR, dateShort, ago };
+function spanLabel(ms){
+  const min=Math.max(1,Math.round(Math.abs(ms)/60000));
+  if(min<60) return `${min}m`;
+  const h=Math.floor(min/60), r=min%60;
+  if(h<24) return r?`${h}h${String(r).padStart(2,"0")}`:`${h}h`;
+  return `${Math.floor(h/24)}d`;
+}
+
+export { $, $$, num, esc, fmt, isoDay, tsOf, dateBR, dateShort, dayGroupLabel, ago, spanLabel };
